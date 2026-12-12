@@ -1,0 +1,130 @@
+# ==============================================================================
+# RACCOON_INSTITUTO - Reglas de exclusión Git (raíz)
+# Conserva y complementa backend/.gitignore y frontend/.gitignore
+# ==============================================================================
+
+# Copias de seguridad y respaldos locales
+backup_backend_*/
+backup_frontend_*/
+backup_*/
+backups/
+*.bak
+*.backup
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.rar
+
+# Java y Maven (conservar el wrapper de Maven)
+**/target/
+**/build/
+*.class
+*.jar
+*.war
+*.ear
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Node, React, TypeScript y Vite (conservar package-lock.json)
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/.vite/
+**/.cache/
+**/*.tsbuildinfo
+.eslintcache
+
+# Variables de entorno, credenciales y secretos
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/application-dev.yml
+**/application-dev.yaml
+**/application-dev.properties
+**/application-prod.yml
+**/application-prod.yaml
+**/application-prod.properties
+**/application-secrets.*
+**/secrets/
+**/credentials/
+*.secret
+*.secrets
+*secrets*.json
+*secrets*.yml
+*secrets*.yaml
+*secrets*.properties
+*credentials*.json
+*token*.json
+
+# Certificados y claves privadas
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+*.der
+*.keystore
+*.truststore
+
+# Backups, volcados y bases de datos locales (PostgreSQL / Keycloak / H2 / SQLite)
+*.dump
+*.pgdump
+*.sql.gz
+**/dumps/
+**/db-backups/
+*.db
+*.sqlite
+*.sqlite3
+*.mv.db
+*.trace.db
+*.h2.db
+**/keycloak/**/data/
+*realm-export*.json
+*-realm*.json
+
+# Datos reales institucionales (estudiantes, docentes y trabajadores)
+**/datos-reales/
+**/imports/
+**/exports/
+*.csv
+*.xlsx
+*.xls
+
+# Páginas temporales de diagnóstico y directorios de pruebas manuales
+**/public/prueba-*.html
+**/prueba-*.html
+**/diagnostico-*.html
+/backend/pruebas/
+**/pruebas-manuales/
+
+# Documentación interna excluida inicialmente hasta auditoría de contenido
+/docs/
+
+# Logs y archivos temporales
+*.log
+logs/
+**/logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# IDEs y editores
+.vscode/
+.idea/
+*.iml
+*.suo
+*.user
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,154 @@
+import { useState, type ReactNode } from 'react'
+import { alpha } from '@mui/material/styles'
+import { colorTexto, useTemaInstitucional } from '../shared/theme/temaInstitucionalContext'
+import { recursoVisualUrl } from '../features/core/api/aparienciaApi'
+import {
+  AppBar, Box, Chip, Divider, Drawer, IconButton, List,
+  ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
+} from '@mui/material'
+import MenuIcon from '@mui/icons-material/Menu'
+import DashboardIcon from '@mui/icons-material/Dashboard'
+import SettingsIcon from '@mui/icons-material/Settings'
+import BusinessIcon from '@mui/icons-material/Business'
+import LocationOnIcon from '@mui/icons-material/LocationOn'
+import PeopleIcon from '@mui/icons-material/People'
+import SecurityIcon from '@mui/icons-material/Security'
+import SchoolIcon from '@mui/icons-material/School'
+import AssignmentIcon from '@mui/icons-material/Assignment'
+import PaymentsIcon from '@mui/icons-material/Payments'
+import BadgeIcon from '@mui/icons-material/Badge'
+import MenuBookIcon from '@mui/icons-material/MenuBook'
+
+const drawerWidth = 250
+
+const menuItems = [
+  { label: 'Inicio', icon: DashboardIcon, path: '/' },
+  { label: 'Configuración', icon: SettingsIcon, path: '/configuracion' },
+  { label: 'Institución', icon: BusinessIcon, path: '/institucion' },
+  { label: 'Sedes', icon: LocationOnIcon, path: null },
+  { label: 'Personas', icon: PeopleIcon, path: null },
+  { label: 'Seguridad', icon: SecurityIcon, path: null },
+]
+const moduleItems = [
+  { label: 'Académico', icon: SchoolIcon },
+  { label: 'Admisión', icon: AssignmentIcon },
+  { label: 'Finanzas', icon: PaymentsIcon },
+  { label: 'Recursos Humanos', icon: BadgeIcon },
+  { label: 'Aula virtual', icon: MenuBookIcon },
+]
+
+function IdentidadInstitucional({ url, nombre, fondo }: { url?: string; nombre: string; fondo: string }) {
+  const [fallo, setFallo] = useState(false)
+  if (!url || fallo) return <Typography variant="h6" sx={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{nombre}</Typography>
+  return <Box sx={{ bgcolor: fondo, p: 1.5, borderRadius: 2, display: 'grid', placeItems: 'center' }}>
+    <Box component="img" src={url} alt={`Logotipo de ${nombre}`} onError={() => setFallo(true)}
+      sx={{ display: 'block', maxWidth: '100%', maxHeight: 72, objectFit: 'contain' }} />
+  </Box>
+}
+
+interface AdminLayoutProps {
+  children: ReactNode
+  ruta: string
+}
+
+export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const { apariencia, recursos } = useTemaInstitucional()
+  const fondo = apariencia.colorMenuLateral
+  const texto = colorTexto(fondo)
+  const fondoOscuro = texto === '#FFFFFF'
+  const logoClaro = recursos.find(r => r.tipo === 'LOGOTIPO')
+  const logoOscuro = recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
+  const logo = fondoOscuro ? (logoOscuro ?? logoClaro) : (logoClaro ?? logoOscuro)
+  const logoUrl = logo ? recursoVisualUrl(logo.tipo, logo.fechaActualizacion) : undefined
+  const fondoLogo = logo?.tipo === 'LOGOTIPO_OSCURO' ? (fondoOscuro ? fondo : '#0F172A') : '#FFFFFF'
+  const nombre = apariencia.nombrePlataforma || 'RACCOON INSTITUTO'
+  const seleccionado = apariencia.colorPrincipal
+  const textoSeleccionado = colorTexto(seleccionado)
+  const activa = ruta === '/institucion' ? ruta
+    : ruta === '/configuracion' || ruta.startsWith('/configuracion/') ? '/configuracion' : '/'
+  const navigation = (
+    <Box>
+      <Box sx={{ p: 3 }}>
+        <IdentidadInstitucional key={logoUrl ?? 'predeterminado'} url={logoUrl} nombre={nombre} fondo={fondoLogo} />
+      </Box>
+      <Divider sx={{ borderColor: alpha(texto, 0.3) }} />
+      <Typography variant="caption" sx={{ display: 'block', px: 3, pt: 3, color: texto }}>
+        ADMINISTRACIÓN
+      </Typography>
+      <List>
+        {menuItems.map(({ label, icon: Icon, path }) => {
+          const contenido = (
+            <>
+              <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
+              <ListItemText primary={label} />
+            </>
+          )
+          const estilo = {
+            mx: 1, borderRadius: 2,
+            '&:hover': { backgroundColor: alpha(texto, 0.08) },
+            '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: seleccionado, color: textoSeleccionado, outline: `1px solid ${texto}`, outlineOffset: '-1px' },
+          }
+          return path ? (
+            <ListItemButton key={label} component="a" href={path}
+              selected={activa === path}
+              aria-current={activa === path ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)} sx={estilo}>
+              {contenido}
+            </ListItemButton>
+          ) : (
+            <ListItemButton key={label} disabled sx={estilo}>{contenido}</ListItemButton>
+          )
+        })}
+      </List>
+      <Divider sx={{ borderColor: alpha(texto, 0.3) }} />
+      <Typography variant="caption" sx={{ display: 'block', px: 3, pt: 3, color: texto }}>
+        MÓDULOS INSTITUCIONALES
+      </Typography>
+      <List>
+        {moduleItems.map(({ label, icon: Icon }) => (
+          <ListItemButton key={label} disabled>
+            <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
+            <ListItemText primary={label} />
+          </ListItemButton>
+        ))}
+      </List>
+    </Box>
+  )
+
+  return (
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      <AppBar position="fixed" elevation={0} sx={{
+        bgcolor: '#FFFFFF', color: '#0F172A', borderBottom: '1px solid #E2E8F0',
+        width: { md: `calc(100% - ${drawerWidth}px)` },
+        ml: { md: `${drawerWidth}px` },
+      }}>
+        <Toolbar>
+          <IconButton aria-label="Abrir menú" onClick={() => setMobileOpen(true)}
+            sx={{ mr: 2, display: { md: 'none' } }}><MenuIcon /></IconButton>
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>Gestión Institucional</Typography>
+          <Chip label="DEV" color="warning" size="small" variant="outlined" />
+        </Toolbar>
+      </AppBar>
+      <Box component="nav" sx={{ width: { md: drawerWidth }, flexShrink: 0 }}>
+        <Drawer variant="temporary" open={mobileOpen} onClose={() => setMobileOpen(false)}
+          sx={{ display: { xs: 'block', md: 'none' },
+            '& .MuiDrawer-paper': { width: drawerWidth, bgcolor: fondo, color: texto } }}>
+          {navigation}
+        </Drawer>
+        <Drawer variant="permanent" open
+          sx={{ display: { xs: 'none', md: 'block' },
+            '& .MuiDrawer-paper': { width: drawerWidth, bgcolor: fondo, color: texto, border: 0 } }}>
+          {navigation}
+        </Drawer>
+      </Box>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
+        <Toolbar />
+        {children}
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 4 }}>
+          RACCOON_INSTITUTO | Versión 0.1.0 | Desarrollo
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
