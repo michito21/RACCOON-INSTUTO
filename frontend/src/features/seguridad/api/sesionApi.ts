@@ -4,6 +4,8 @@ export interface Sesion {
     usuario: string
     nombreCompleto: string | null
     autorizado: boolean
+    emisor: string
+    sujeto: string
     csrfParameterName: string
     csrfToken: string
 }
@@ -49,6 +51,12 @@ export async function getSesion(
         !('nombreCompleto' in data) ||
         !('autorizado' in data) ||
         typeof data.autorizado !== 'boolean' ||
+        !('emisor' in data) ||
+        typeof data.emisor !== 'string' ||
+        !data.emisor ||
+        !('sujeto' in data) ||
+        typeof data.sujeto !== 'string' ||
+        !data.sujeto ||
         !('csrfParameterName' in data) ||
         typeof data.csrfParameterName !== 'string' ||
         !('csrfToken' in data) ||
@@ -70,6 +78,8 @@ export async function getSesion(
         autenticado: true,
         usuario: data.usuario,
         autorizado: data.autorizado,
+        emisor: data.emisor,
+        sujeto: data.sujeto,
 
         nombreCompleto:
             typeof nombreCompleto === 'string'

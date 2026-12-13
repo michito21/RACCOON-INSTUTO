@@ -15,6 +15,7 @@ const opciones = [
   { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: '/configuracion/identidad-acceso' },
   { nombre: 'Regionalización', descripcion: 'Idioma, moneda y zona horaria.', icon: LanguageIcon, ruta: null },
   { nombre: 'Correo y notificaciones', descripcion: 'Parámetros de notificaciones.', icon: MailIcon, ruta: null },
+  { nombre: 'Personalizar menú', descripcion: 'Elige los accesos visibles en este navegador.', icon: AppsIcon, ruta: '/configuracion/preferencias-menu' },
   { nombre: 'Módulos', descripcion: 'Funcionalidades habilitadas.', icon: AppsIcon, ruta: null },
   { nombre: 'Estado del sistema', descripcion: 'Consulta del estado actual de los servicios.', icon: MonitorHeartIcon, ruta: '/' },
 ]

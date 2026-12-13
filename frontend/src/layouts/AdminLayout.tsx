@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useMenuOculto } from '../shared/navigation/preferenciasMenu'
 import { alpha } from '@mui/material/styles'
 import { colorTexto, useTemaInstitucional } from '../shared/theme/temaInstitucionalContext'
 import { recursoVisualUrl } from '../features/core/api/aparienciaApi'
@@ -23,20 +24,20 @@ import MenuBookIcon from '@mui/icons-material/MenuBook'
 const drawerWidth = 250
 
 const menuItems = [
-  { label: 'Inicio', icon: DashboardIcon, path: '/' },
-  { label: 'Configuración', icon: SettingsIcon, path: '/configuracion' },
-  { label: 'Institución', icon: BusinessIcon, path: '/institucion' },
-  { label: 'Microsoft 365', icon: CloudIcon, path: '/configuracion/microsoft365' },
-  { label: 'Sedes', icon: LocationOnIcon, path: null },
-  { label: 'Personas', icon: PeopleIcon, path: null },
-  { label: 'Seguridad', icon: SecurityIcon, path: '/configuracion/identidad-acceso' },
+  { id: 'inicio', label: 'Inicio', icon: DashboardIcon, path: '/' },
+  { id: 'configuracion', label: 'Configuración', icon: SettingsIcon, path: '/configuracion' },
+  { id: 'institucion', label: 'Institución', icon: BusinessIcon, path: '/institucion' },
+  { id: 'microsoft365', label: 'Microsoft 365', icon: CloudIcon, path: '/configuracion/microsoft365' },
+  { id: 'sedes', label: 'Sedes', icon: LocationOnIcon, path: null },
+  { id: 'personas', label: 'Personas', icon: PeopleIcon, path: null },
+  { id: 'seguridad', label: 'Seguridad', icon: SecurityIcon, path: '/configuracion/identidad-acceso' },
 ]
 const moduleItems = [
-  { label: 'Académico', icon: SchoolIcon },
-  { label: 'Admisión', icon: AssignmentIcon },
-  { label: 'Finanzas', icon: PaymentsIcon },
-  { label: 'Recursos Humanos', icon: BadgeIcon },
-  { label: 'Aula virtual', icon: MenuBookIcon },
+  { id: 'academico', label: 'Académico', icon: SchoolIcon },
+  { id: 'admision', label: 'Admisión', icon: AssignmentIcon },
+  { id: 'finanzas', label: 'Finanzas', icon: PaymentsIcon },
+  { id: 'rrhh', label: 'Recursos Humanos', icon: BadgeIcon },
+  { id: 'lms', label: 'Aula virtual', icon: MenuBookIcon },
 ]
 
 function IdentidadInstitucional({ url, nombre, fondo }: { url?: string; nombre: string; fondo: string }) {
@@ -51,10 +52,13 @@ function IdentidadInstitucional({ url, nombre, fondo }: { url?: string; nombre: 
 interface AdminLayoutProps {
   children: ReactNode
   ruta: string
+  claveMenu: string
 }
 
-export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
+export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const ocultos = useMenuOculto(claveMenu)
+  const modulosVisibles = moduleItems.filter(item => !ocultos.includes(item.id))
   const { apariencia, recursos } = useTemaInstitucional()
   const fondo = apariencia.colorMenuLateral
   const texto = colorTexto(fondo)
@@ -79,7 +83,7 @@ export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
         ADMINISTRACIÓN
       </Typography>
       <List>
-        {menuItems.map(({ label, icon: Icon, path }) => {
+        {menuItems.filter(item => !ocultos.includes(item.id)).map(({ label, icon: Icon, path }) => {
           const contenido = (
             <>
               <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
@@ -103,18 +107,20 @@ export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
           )
         })}
       </List>
+      {modulosVisibles.length > 0 && <>
       <Divider sx={{ borderColor: alpha(texto, 0.3) }} />
       <Typography variant="caption" sx={{ display: 'block', px: 3, pt: 3, color: texto }}>
         MÓDULOS INSTITUCIONALES
       </Typography>
       <List>
-        {moduleItems.map(({ label, icon: Icon }) => (
+        {modulosVisibles.map(({ label, icon: Icon }) => (
           <ListItemButton key={label} disabled>
             <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
             <ListItemText primary={label} />
           </ListItemButton>
         ))}
       </List>
+      </>}
     </Box>
   )
 

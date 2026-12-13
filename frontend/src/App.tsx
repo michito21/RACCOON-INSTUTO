@@ -10,6 +10,8 @@ import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
 import AparienciaPage from './features/core/pages/AparienciaPage'
 import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
 import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
+import PreferenciasMenuPage from './features/core/pages/PreferenciasMenuPage'
+import { clavePreferenciasMenu } from './shared/navigation/preferenciasMenu'
 import LoginPage from './features/seguridad/pages/LoginPage'
 import { useSesion } from './features/seguridad/hooks/useSesion'
 
@@ -81,16 +83,18 @@ export default function App() {
   }
 
   const ruta = window.location.pathname.replace(/\/+$/, '') || '/'
+  const claveMenu = clavePreferenciasMenu(usuario.emisor, usuario.sujeto)
   const pagina = ruta === '/institucion' ? <InstitucionPage />
     : ruta === '/configuracion' ? <ConfiguracionPage />
     : ruta === '/configuracion/apariencia' ? <AparienciaPage />
     : ruta === '/configuracion/microsoft365' ? <Microsoft365Page />
     : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />
+    : ruta === '/configuracion/preferencias-menu' ? <PreferenciasMenuPage key={claveMenu} claveMenu={claveMenu} />
     : <DashboardPage />
 
   return (
     <TemaInstitucional>
-      <AdminLayout ruta={ruta}>
+      <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu}>
         <Stack spacing={2}>
           <Box sx={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
