@@ -108,3 +108,40 @@ async function escribir(inicial: boolean, datos: Credenciales): Promise<void> {
 
 export const configurarMicrosoft365 = (datos: Credenciales) => escribir(true, datos)
 export const rotarSecretoMicrosoft365 = (datos: Credenciales) => escribir(false, datos)
+
+export type EstadoDiagnostico = 'CORRECTO' | 'REVISAR' | 'NO_VERIFICADO'
+export interface ComprobacionDiagnostico {
+  codigo: string
+  etiqueta: string
+  estado: EstadoDiagnostico
+  detalle: string
+}
+export interface Microsoft365Diagnostico {
+  fecha: string
+  comprobaciones: ComprobacionDiagnostico[]
+}
+
+export async function getDiagnosticoMicrosoft365(): Promise<Microsoft365Diagnostico> {
+  let r: Response
+  try {
+    r = await fetch(`${BASE}/diagnostico`, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+  } catch { throw new Error('No se recibió respuesta del servidor durante el diagnóstico.') }
+  if (!r.ok) throw new Error(mensaje(r.status, false))
+  let valor: unknown
+  try { valor = await r.json() } catch { throw new Error('Respuesta de diagnóstico no válida.') }
+  if (typeof valor !== 'object' || valor === null) throw new Error('Respuesta de diagnóstico no válida.')
+  const d = valor as Record<string, unknown>
+  if (typeof d.fecha !== 'string' || Number.isNaN(Date.parse(d.fecha)) || !Array.isArray(d.comprobaciones) || !d.comprobaciones.length) {
+    throw new Error('Respuesta de diagnóstico incompleta.')
+  }
+  const comprobaciones = d.comprobaciones.map((item: unknown): ComprobacionDiagnostico => {
+    if (typeof item !== 'object' || item === null) throw new Error('Comprobación de diagnóstico no válida.')
+    const { codigo, etiqueta, estado, detalle } = item as Record<string, unknown>
+    if (typeof codigo !== 'string' || typeof etiqueta !== 'string' || typeof detalle !== 'string'
+        || (estado !== 'CORRECTO' && estado !== 'REVISAR' && estado !== 'NO_VERIFICADO')) {
+      throw new Error('Comprobación de diagnóstico incompleta.')
+    }
+    return { codigo, etiqueta, estado, detalle }
+  })
+  return { fecha: d.fecha, comprobaciones }
+}

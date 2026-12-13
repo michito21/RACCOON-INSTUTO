@@ -5,6 +5,7 @@ import CloudIcon from '@mui/icons-material/Cloud'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { useQuery } from '@tanstack/react-query'
+import Microsoft365DiagnosticoCard from '../components/Microsoft365DiagnosticoCard'
 import { configurarMicrosoft365, getMicrosoft365, MICROSOFT365_QUERY_KEY, rotarSecretoMicrosoft365,
   secretoValido, seguridadConsultada, UUID, type Microsoft365Config } from '../api/microsoft365Api'
 
@@ -159,6 +160,7 @@ export default function Microsoft365Page() {
     </> : null}
     <Button variant="outlined" startIcon={<RefreshIcon />} disabled={consulta.isFetching || verificando || !!editor}
       onClick={() => void consulta.refetch()} sx={{ alignSelf: 'flex-start' }}>{consulta.isFetching ? 'Consultando…' : 'Actualizar consulta'}</Button>
+    <Microsoft365DiagnosticoCard key={consulta.dataUpdatedAt} bloqueado={consulta.isFetching || verificando || !!editor} />
     {editor && <Editor datos={editor.datos} cerrar={() => setEditor(null)} confirmar={confirmar} />}
   </Stack>
 }

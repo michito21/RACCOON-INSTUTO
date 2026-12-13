@@ -21,6 +21,8 @@ import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Micro
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365ConfiguracionInicialRequest;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.Microsoft365Service;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.Microsoft365DiagnosticoService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365DiagnosticoResponse;
 
 @RestController
 @RequestMapping("/api/v1/seguridad/microsoft365")
@@ -28,10 +30,18 @@ public class Microsoft365Controller {
     private static final Logger LOG = LoggerFactory.getLogger(Microsoft365Controller.class);
     private final Microsoft365Service service;
     private final AutorizacionService autorizacion;
+    private final Microsoft365DiagnosticoService diagnostico;
 
-    public Microsoft365Controller(Microsoft365Service service, AutorizacionService autorizacion) {
+    public Microsoft365Controller(Microsoft365Service service, AutorizacionService autorizacion,
+            Microsoft365DiagnosticoService diagnostico) {
         this.service = service;
         this.autorizacion = autorizacion;
+        this.diagnostico = diagnostico;
+    }
+
+    @GetMapping("/diagnostico")
+    public ResponseEntity<Microsoft365DiagnosticoResponse> diagnosticar() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(diagnostico.ejecutar());
     }
 
     @GetMapping

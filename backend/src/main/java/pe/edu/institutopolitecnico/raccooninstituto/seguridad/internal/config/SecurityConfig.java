@@ -223,7 +223,8 @@ public class SecurityConfig {
                         .access(administrador)
 
                         // Consulta administrativa de Microsoft 365.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/microsoft365")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/microsoft365",
+                                "/api/v1/seguridad/microsoft365/diagnostico")
                         .access(administrador)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/seguridad/microsoft365/secreto")
                         .access(administrador)

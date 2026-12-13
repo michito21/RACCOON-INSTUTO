@@ -14,6 +14,7 @@ import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Micro
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client.KeycloakAdminClient;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client.MicrosoftMetadataClient;
 
 class Microsoft365ServiceTests {
     private static final String TENANT = "11111111-1111-1111-1111-111111111111";
@@ -216,5 +217,30 @@ class Microsoft365ServiceTests {
     @Test
     void configuracionInicialNoExponeSecretoEnToString() {
         assertFalse(inicial().toString().contains("solo-prueba"));
+    }
+
+    @Test
+    void diagnosticoNoExponeSecretosNiConfirmaAutenticacionReal() {
+        var p = providerSeguro();
+        when(client.diagnosticarMicrosoft365()).thenReturn(new KeycloakAdminClient.LecturaDiagnostica("OK", "OK", p));
+        var microsoft = mock(MicrosoftMetadataClient.class);
+        when(microsoft.consultar(TENANT)).thenReturn(new MicrosoftMetadataClient.Resultado(true, true, true));
+        var r = new Microsoft365DiagnosticoService(client, service, microsoft).ejecutar();
+        assertEquals(16, r.comprobaciones().size());
+        assertEquals(15, r.comprobaciones().stream().filter(c -> c.estado().equals("CORRECTO")).count());
+        assertTrue(r.comprobaciones().stream().anyMatch(c -> c.codigo().equals("login") && c.estado().equals("NO_VERIFICADO")));
+        assertFalse(r.toString().contains("**********"));
+        assertFalse(r.toString().contains("otroParametro"));
+        verify(client, never()).actualizarMicrosoft365(anyMap());
+        verify(client, never()).crearMicrosoft365(anyMap());
+    }
+
+    @Test
+    void diagnosticoNoConsultaMicrosoftSiProveedorAusente() {
+        when(client.diagnosticarMicrosoft365()).thenReturn(new KeycloakAdminClient.LecturaDiagnostica("OK", "AUSENTE", null));
+        var microsoft = mock(MicrosoftMetadataClient.class);
+        var r = new Microsoft365DiagnosticoService(client, service, microsoft).ejecutar();
+        assertTrue(r.comprobaciones().stream().anyMatch(c -> c.codigo().equals("proveedor") && c.estado().equals("REVISAR")));
+        verifyNoInteractions(microsoft);
     }
 }

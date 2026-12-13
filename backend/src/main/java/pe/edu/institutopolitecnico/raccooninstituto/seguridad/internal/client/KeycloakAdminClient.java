@@ -119,7 +119,57 @@ public final class KeycloakAdminClient {
         }
     }
 
+    /** Resultado interno: el mapa remoto nunca debe llegar a la respuesta HTTP ni a logs. */
+    public record LecturaDiagnostica(String token, String proveedor, Map<String, Object> datos) {
+        @Override public String toString() { return "LecturaDiagnostica[contenido reservado]"; }
+    }
+
+    private static final class EstadoRemoto extends RuntimeException {
+        private final int estado;
+        EstadoRemoto(int estado) { this.estado = estado; }
+    }
+
+    public LecturaDiagnostica diagnosticarMicrosoft365() {
+        if (secret == null || secret.isBlank()) {
+            return new LecturaDiagnostica("NO_CONFIGURADO", "NO_VERIFICADO", null);
+        }
+        final String token;
+        try {
+            token = obtenerToken(true);
+        } catch (EstadoRemoto ex) {
+            String estado = switch (ex.estado) {
+                case 400, 401, 403 -> "RECHAZADO";
+                default -> "HTTP_ERROR";
+            };
+            return new LecturaDiagnostica(estado, "NO_VERIFICADO", null);
+        } catch (RestClientException | ResponseStatusException ex) {
+            return new LecturaDiagnostica("NO_CONFIRMADO", "NO_VERIFICADO", null);
+        }
+        try {
+            var datos = rest.get().uri(providerUri)
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .accept(MediaType.APPLICATION_JSON).retrieve()
+                    .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                        throw new EstadoRemoto(response.getStatusCode().value());
+                    }).body(JSON);
+            return new LecturaDiagnostica("OK", datos == null ? "NO_CONFIRMADO" : "OK", datos);
+        } catch (EstadoRemoto ex) {
+            String estado = switch (ex.estado) {
+                case 401, 403 -> "DENEGADO";
+                case 404 -> "AUSENTE";
+                default -> "HTTP_ERROR";
+            };
+            return new LecturaDiagnostica("OK", estado, null);
+        } catch (RestClientException ex) {
+            return new LecturaDiagnostica("OK", "NO_CONFIRMADO", null);
+        }
+    }
+
     private String obtenerToken() {
+        return obtenerToken(false);
+    }
+
+    private String obtenerToken(boolean diagnostico) {
         if (secret == null || secret.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Cliente tecnico de Keycloak no configurado");
@@ -133,6 +183,7 @@ public final class KeycloakAdminClient {
                 .accept(MediaType.APPLICATION_JSON)
                 .body(form).retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                    if (diagnostico) throw new EstadoRemoto(response.getStatusCode().value());
                     throw upstreamError();
                 }).body(JSON);
         if (token == null || !(token.get("access_token") instanceof String accessToken)

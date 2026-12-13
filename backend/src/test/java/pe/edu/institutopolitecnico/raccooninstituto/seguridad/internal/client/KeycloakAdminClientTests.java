@@ -141,4 +141,40 @@ class KeycloakAdminClientTests {
         assertFalse(error.toString().contains("dato-remoto-sensible"));
         server.verify();
     }
+
+    @Test
+    void diagnosticoDistingueTokenRechazado() {
+        server.expect(requestTo(TOKEN)).andRespond(withStatus(HttpStatus.UNAUTHORIZED).body("reservado"));
+        var r = client("solo-pruebas").diagnosticarMicrosoft365();
+        assertEquals("RECHAZADO", r.token());
+        assertEquals("NO_VERIFICADO", r.proveedor());
+        assertNull(r.datos());
+        server.verify();
+    }
+
+    @Test
+    void diagnosticoDistinguePermisosInsuficientes() {
+        tokenOk();
+        server.expect(requestTo(PROVIDER)).andExpect(method(HttpMethod.GET)).andRespond(withStatus(HttpStatus.FORBIDDEN));
+        var r = client("solo-pruebas").diagnosticarMicrosoft365();
+        assertEquals("OK", r.token());
+        assertEquals("DENEGADO", r.proveedor());
+        server.verify();
+    }
+
+    @Test
+    void diagnosticoDistingueProveedorAusente() {
+        tokenOk();
+        server.expect(requestTo(PROVIDER)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        assertEquals("AUSENTE", client("solo-pruebas").diagnosticarMicrosoft365().proveedor());
+        server.verify();
+    }
+
+    @Test
+    void diagnosticoSinSecretoNoHaceSolicitudes() {
+        var r = client("").diagnosticarMicrosoft365();
+        assertEquals("NO_CONFIGURADO", r.token());
+        assertEquals("NO_VERIFICADO", r.proveedor());
+        server.verify();
+    }
 }

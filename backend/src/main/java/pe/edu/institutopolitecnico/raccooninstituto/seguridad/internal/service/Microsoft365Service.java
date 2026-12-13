@@ -33,7 +33,7 @@ public class Microsoft365Service {
         return representar(client.consultarMicrosoft365());
     }
 
-    private Microsoft365Response representar(Map<String, Object> idp) {
+    Microsoft365Response representar(Map<String, Object> idp) {
         if (!"microsoft365".equals(idp.get("alias")) || !"oidc".equals(idp.get("providerId"))
                 || !(idp.get("config") instanceof Map<?, ?> config)) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Proveedor inesperado de Keycloak");
