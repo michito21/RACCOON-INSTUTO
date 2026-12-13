@@ -34,6 +34,8 @@ import {
 
 import { getInstitucion, INSTITUCION_QUERY_KEY } from '../api/institucionApi'
 
+import { getSedes, SEDES_QUERY_KEY } from '../api/sedesApi'
+
 const indicators = [
     { label: 'Estudiantes', icon: SchoolIcon },
     { label: 'Docentes', icon: PeopleIcon },
@@ -42,7 +44,8 @@ const indicators = [
 ]
 
 export default function DashboardPage() {
-    const { fechaHora } = useRegionalizacion()
+    const { fechaHora, numero } = useRegionalizacion()
+    const sedes = useQuery({ queryKey: SEDES_QUERY_KEY, queryFn: ({ signal }) => getSedes(signal), retry: false })
 
     const health = useQuery({
         queryKey: ['system', 'health'],
@@ -66,7 +69,7 @@ export default function DashboardPage() {
     })
 
     const actualizando =
-        health.isFetching || instalacion.isFetching || institucion.isFetching
+        health.isFetching || instalacion.isFetching || institucion.isFetching || sedes.isFetching
 
     const configurada =
         instalacion.isSuccess &&
@@ -85,6 +88,7 @@ export default function DashboardPage() {
             health.refetch(),
             instalacion.refetch(),
             institucion.refetch(),
+            sedes.refetch(),
         ])
     }
 
@@ -143,16 +147,17 @@ export default function DashboardPage() {
                                 variant="h4"
                                 sx={{ my: 1 }}
                             >
-                                —
+                                {label === 'Sedes' && sedes.isSuccess ? numero(sedes.data.filter(s => s.activo).length) : '—'}
                             </Typography>
 
                             <Typography
                                 variant="caption"
                                 color="text.secondary"
                             >
-                                Módulo pendiente
+                                {label === 'Sedes' ? (sedes.isError ? 'No disponible' : sedes.isPending ? 'Consultando…' : 'Sedes activas') : 'Módulo pendiente'}
                             </Typography>
 
+                            {label === 'Sedes' && <Box><Button component="a" href="/sedes" size="small">Administrar sedes</Button></Box>}
                         </CardContent>
                     </Card>
                 ))}

@@ -253,6 +253,9 @@ public class SecurityConfig {
                                 "/api/v1/core/sedes/{id}/estado", "/api/v1/core/sedes/{id}/principal")
                         .access(administrador)
 
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 

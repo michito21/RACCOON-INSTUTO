@@ -2,7 +2,6 @@ package pe.edu.institutopolitecnico.raccooninstituto.core.internal.service;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -27,12 +26,18 @@ public class SedeService {
                 division_administrativa_1, division_administrativa_2, localidad, direccion,
                 codigo_postal, sistema_codigo_ubicacion, codigo_ubicacion, latitud, longitud,
                 telefono, correo, fecha_creacion, fecha_actualizacion, creado_por, actualizado_por
-            FROM core.tb_sede WHERE id_institucion = 1
+            FROM core.tb_sede WHERE id_institucion = 1 AND fecha_eliminacion IS NULL
             """;
 
     public SedeService(JdbcClient jdbc, AutorizacionService autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UbigeoPeru.Opcion> ubigeos(OidcUser usuario) {
+        administrador(usuario);
+        return UbigeoPeru.opciones();
     }
 
     @Transactional(readOnly = true)
@@ -52,15 +57,31 @@ public class SedeService {
     public SedeResponse crear(DatosSede datos, OidcUser usuario) {
         long actor = administrador(usuario);
         DatosSede d = validar(datos);
+        if (d.codigo() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El codigo se genera automaticamente");
+        }
+        final String prefijo;
+        try {
+            prefijo = CodigoSede.prefijoParaSede(d.localidad(), d.nombre());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         bloquearInstitucion();
+        // El bloqueo institucional serializa la lectura del correlativo y el INSERT.
+        List<String> codigos = jdbc.sql("""
+                SELECT codigo FROM core.tb_sede
+                WHERE id_institucion = 1 AND codigo LIKE :patron
+                """).param("patron", prefijo + "-%").query(String.class).list();
+        try {
+            d = conCodigo(d, CodigoSede.siguiente(prefijo, codigos));
+        } catch (IllegalStateException e) {
+            throw conflicto(e.getMessage());
+        }
         try {
             long id = parametros(jdbc.sql("""
                     INSERT INTO core.tb_sede (id_institucion, codigo, nombre, pais,
-                        division_administrativa_1, division_administrativa_2, localidad, direccion,
-                        codigo_postal, sistema_codigo_ubicacion, codigo_ubicacion, latitud, longitud,
-                        telefono, correo, creado_por, actualizado_por)
-                    VALUES (1, :codigo, :nombre, :pais, :division1, :division2, :localidad, :direccion,
-                        :postal, :sistema, :ubicacion, :latitud, :longitud, :telefono, :correo, :actor, :actor)
+                        localidad, creado_por, actualizado_por)
+                    VALUES (1, :codigo, :nombre, :pais, :localidad, :actor, :actor)
                     RETURNING id_sede
                     """), d).param("actor", actor).query(Long.class).single();
             return buscar(id);
@@ -74,14 +95,15 @@ public class SedeService {
         long actor = administrador(usuario);
         DatosSede d = validar(datos);
         bloquearInstitucion();
-        buscar(id);
+        SedeResponse actual = buscar(id);
+        if (d.codigo() != null && !d.codigo().equals(actual.datos().codigo())) {
+            throw conflicto("El codigo de sede no se puede modificar");
+        }
+        d = conCodigo(d, actual.datos().codigo());
         try {
             parametros(jdbc.sql("""
                     UPDATE core.tb_sede SET codigo = :codigo, nombre = :nombre, pais = :pais,
-                        division_administrativa_1 = :division1, division_administrativa_2 = :division2,
-                        localidad = :localidad, direccion = :direccion, codigo_postal = :postal,
-                        sistema_codigo_ubicacion = :sistema, codigo_ubicacion = :ubicacion,
-                        latitud = :latitud, longitud = :longitud, telefono = :telefono, correo = :correo,
+                        localidad = :localidad,
                         actualizado_por = :actor,
                         fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
                     WHERE id_institucion = 1 AND id_sede = :id
@@ -134,6 +156,25 @@ public class SedeService {
         return buscar(id);
     }
 
+    @Transactional
+    public void eliminar(long id, OidcUser usuario) {
+        long actor = administrador(usuario);
+        bloquearInstitucion();
+        SedeResponse actual = buscar(id);
+        if (actual.activo() || actual.principal()) {
+            throw conflicto("Desactive la sede y retire su condicion de principal antes de eliminarla");
+        }
+        // Baja logica: conserva el identificador, codigo y referencias historicas.
+        int filas = jdbc.sql("""
+                UPDATE core.tb_sede SET fecha_eliminacion = GREATEST(fecha_actualizacion, statement_timestamp()),
+                    eliminado_por = :actor, actualizado_por = :actor,
+                    fecha_actualizacion = GREATEST(fecha_actualizacion, statement_timestamp())
+                WHERE id_institucion = 1 AND id_sede = :id AND fecha_eliminacion IS NULL
+                    AND NOT activo AND NOT principal
+                """).param("actor", actor).param("id", id).update();
+        if (filas != 1) throw conflicto("La sede cambio de estado; actualice el directorio");
+    }
+
     private long administrador(OidcUser usuario) {
         return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
@@ -152,7 +193,7 @@ public class SedeService {
 
     private static DatosSede validar(DatosSede datos) {
         try {
-            return ValidacionSede.normalizar(datos);
+            return ValidacionSede.normalizarOrganizativa(datos);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -162,19 +203,16 @@ public class SedeService {
         return new ResponseStatusException(HttpStatus.CONFLICT, mensaje);
     }
 
+    private static DatosSede conCodigo(DatosSede d, String codigo) {
+        return new DatosSede(codigo, d.nombre(), d.pais(), d.divisionAdministrativa1(),
+                d.divisionAdministrativa2(), d.localidad(), d.direccion(), d.codigoPostal(),
+                d.sistemaCodigoUbicacion(), d.codigoUbicacion(), d.latitud(), d.longitud(),
+                d.telefono(), d.correo());
+    }
+
     private static JdbcClient.StatementSpec parametros(JdbcClient.StatementSpec q, DatosSede d) {
         return q.param("codigo", d.codigo()).param("nombre", d.nombre()).param("pais", d.pais())
-                .param("division1", d.divisionAdministrativa1(), Types.VARCHAR)
-                .param("division2", d.divisionAdministrativa2(), Types.VARCHAR)
-                .param("localidad", d.localidad(), Types.VARCHAR)
-                .param("direccion", d.direccion(), Types.VARCHAR)
-                .param("postal", d.codigoPostal(), Types.VARCHAR)
-                .param("sistema", d.sistemaCodigoUbicacion(), Types.VARCHAR)
-                .param("ubicacion", d.codigoUbicacion(), Types.VARCHAR)
-                .param("latitud", d.latitud(), Types.NUMERIC)
-                .param("longitud", d.longitud(), Types.NUMERIC)
-                .param("telefono", d.telefono(), Types.VARCHAR)
-                .param("correo", d.correo(), Types.VARCHAR);
+                .param("localidad", d.localidad(), java.sql.Types.VARCHAR);
     }
 
     private static SedeResponse mapear(ResultSet rs, int fila) throws SQLException {

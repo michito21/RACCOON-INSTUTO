@@ -5,6 +5,7 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import AdminLayout from './layouts/AdminLayout'
 import TemaInstitucional from './shared/theme/TemaInstitucional'
 import RegionalizacionInstitucional, { AvisoRegional } from './shared/regionalizacion/RegionalizacionInstitucional'
+import SedesPage from './features/core/pages/SedesPage'
 import DashboardPage from './features/core/pages/DashboardPage'
 import InstitucionPage from './features/core/pages/InstitucionPage'
 import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
@@ -93,6 +94,7 @@ export default function App() {
     : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />
     : ruta === '/configuracion/regionalizacion' ? <RegionalizacionPage />
     : ruta === '/configuracion/preferencias-menu' ? <PreferenciasMenuPage key={claveMenu} claveMenu={claveMenu} />
+    : ruta === '/sedes' ? <SedesPage />
     : <DashboardPage />
 
   return (

@@ -10,6 +10,7 @@ import MonitorHeartIcon from '@mui/icons-material/MonitorHeart'
 
 const opciones = [
   { nombre: 'Datos institucionales', descripcion: 'Razón social, RUC y contacto.', icon: BusinessIcon, ruta: '/institucion' },
+  { nombre: 'Sedes institucionales', descripcion: 'Directorio, sede principal y estados.', icon: BusinessIcon, ruta: '/sedes' },
   { nombre: 'Apariencia', descripcion: 'Logotipo, colores y nombre de la plataforma.', icon: PaletteIcon, ruta: '/configuracion/apariencia' },
   { nombre: 'Microsoft 365', descripcion: 'Configuración de la integración institucional.', icon: CloudIcon, ruta: '/configuracion/microsoft365' },
   { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: '/configuracion/identidad-acceso' },

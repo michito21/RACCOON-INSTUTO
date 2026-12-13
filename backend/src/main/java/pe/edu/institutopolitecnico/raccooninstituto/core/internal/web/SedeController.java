@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosSede;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.SedeResponse;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.SedeService;
+import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.UbigeoPeru;
 
 @RestController
 @RequestMapping("/api/v1/core/sedes")
@@ -24,6 +25,12 @@ public class SedeController {
     @GetMapping
     public ResponseEntity<List<SedeResponse>> listar(@AuthenticationPrincipal OidcUser usuario) {
         return ok(servicio.listar(usuario));
+    }
+
+    @GetMapping("/ubigeo")
+    public ResponseEntity<List<UbigeoPeru.Opcion>> ubigeos(
+            @AuthenticationPrincipal OidcUser usuario) {
+        return ok(servicio.ubigeos(usuario));
     }
 
     @GetMapping("/{id}")
@@ -56,6 +63,13 @@ public class SedeController {
     public ResponseEntity<SedeResponse> principal(@PathVariable("id") long id,
             @AuthenticationPrincipal OidcUser usuario) {
         return ok(servicio.designarPrincipal(id, usuario));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable("id") long id,
+            @AuthenticationPrincipal OidcUser usuario) {
+        servicio.eliminar(id, usuario);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     private static <T> ResponseEntity<T> ok(T dato) {

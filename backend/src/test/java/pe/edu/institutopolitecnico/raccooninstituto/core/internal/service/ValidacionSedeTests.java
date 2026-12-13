@@ -23,6 +23,15 @@ class ValidacionSedeTests {
     @Test void aceptaSinDatosOpcionales() {
         assertNull(ValidacionSede.normalizar(datos("A", "CO", null, null, null, null)).latitud());
     }
+    @Test void sedePeruSinUbigeoNiLocalidad() {
+        var d = ValidacionSede.normalizarOrganizativa(datos(null, "PE", null, null, null, null));
+        assertNull(d.localidad());
+        assertNull(d.codigoUbicacion());
+    }
+    @Test void sedeOrganizativaRechazaDatosFisicos() {
+        assertThrows(IllegalArgumentException.class, () -> ValidacionSede.normalizarOrganizativa(datos(null, "PE", "UBIGEO", "150131", null, null)));
+        assertThrows(IllegalArgumentException.class, () -> ValidacionSede.normalizarOrganizativa(datos(null, "PE", null, null, "-12", "-77")));
+    }
     @Test void rechazaPaisNoReconocido() {
         assertThrows(IllegalArgumentException.class, () -> ValidacionSede.normalizar(datos("A", "ZZ", null, null, null, null)));
     }
