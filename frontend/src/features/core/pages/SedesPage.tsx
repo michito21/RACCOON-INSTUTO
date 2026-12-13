@@ -3,9 +3,11 @@ import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, CircularProg
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import BusinessIcon from '@mui/icons-material/Business'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { eliminarSede, getSedes, modificarSede, SEDES_QUERY_KEY, type DatosSedeEntrada, type OperacionSede, type Sede } from '../api/sedesApi'
 import { CATALOGOS_REGIONALES_QUERY_KEY, getCatalogosRegionales, type OpcionRegional } from '../api/regionalizacionApi'
+import LocalesPage from './LocalesPage'
+import { getLocales, localesKey } from '../api/localesApi'
 import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 
 type FormularioSede = { codigo: string; nombre: string; pais: string; localidad: string }
@@ -52,7 +54,7 @@ function Editor({ sede, paises, pais, ocupado, guardando, guardar, cerrar }: { s
     </Stack>
   </Stack></form>
 }
-export default function SedesPage() {
+function DirectorioSedes() {
   const tema = useTheme()
   const pantallaCompleta = useMediaQuery(tema.breakpoints.down('sm'))
   const cliente = useQueryClient()
@@ -77,11 +79,13 @@ export default function SedesPage() {
       await cliente.invalidateQueries({ queryKey: SEDES_QUERY_KEY })
     }, onError: () => { setPorEliminar(null); setReconsultar(true) } })
   const sedes = listado.data ?? [], activas = sedes.filter(s => s.activo).length
+  const consultasLocales = useQueries({ queries: sedes.map(s => ({ queryKey: localesKey(s.idSede), queryFn: ({ signal }: { signal: AbortSignal }) => getLocales(s.idSede, signal), retry: false })) })
+  const localesPorSede = new Map(sedes.map((s, i) => [s.idSede, consultasLocales[i]]))
   const visibles = sedes.filter(s => `${s.datos.codigo} ${s.datos.nombre} ${s.datos.localidad ?? ''}`.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()) && (estado === 'todos' || (estado === 'activas' ? s.activo : !s.activo)))
   const ocupado = mutacion.isPending || baja.isPending || listado.isFetching || reconsultar || listado.isError
   function operar(o: OperacionSede) { if (ocupado) return; setMensaje(''); mutacion.mutate(o) }
   function abrir(s: Sede | 'nuevo') { setMensaje(''); mutacion.reset(); setEditor(s) }
-  async function actualizar() { const r = await listado.refetch(); if (r.isSuccess) { setReconsultar(false); baja.reset(); mutacion.reset() } }
+  async function actualizar() { const r = await listado.refetch(); await cliente.invalidateQueries({ queryKey: ['core', 'locales'] }); if (r.isSuccess) { setReconsultar(false); baja.reset(); mutacion.reset() } }
   function accion(s: Sede, tipo: 'estado' | 'principal') {
     if (!window.confirm(tipo === 'principal' ? `¿Designar ${s.datos.nombre} como sede principal? Se sustituirá la anterior.` : `¿${s.activo ? 'Desactivar' : 'Activar'} ${s.datos.nombre}?`)) return
     operar(tipo === 'principal' ? { tipo, id: s.idSede } : { tipo, id: s.idSede, activo: !s.activo })
@@ -121,20 +125,32 @@ export default function SedesPage() {
       {listado.isPending ? <CircularProgress size={24} /> : listado.isError ? <Alert severity="error">{listado.error.message}</Alert> : <>
         <Box sx={columnas}><TextField label="Buscar por código, nombre o localidad" value={busqueda} onChange={e => setBusqueda(e.target.value)} /><TextField select label="Estado" value={estado} onChange={e => setEstado(e.target.value)}>{[['todos', 'Todas'], ['activas', 'Activas'], ['inactivas', 'Inactivas']].map(([v, t]) => <MenuItem key={v} value={v}>{t}</MenuItem>)}</TextField></Box>
         {!visibles.length && <Typography color="text.secondary">{sedes.length ? 'No se encontraron coincidencias.' : 'Todavía no hay sedes registradas.'}</Typography>}
-        {visibles.map(s => <Box key={s.idSede}><Divider sx={{ mb: 2 }} /><Stack spacing={1}>
+        {visibles.map(s => { const q = localesPorSede.get(s.idSede); const total = q?.isSuccess ? q.data.length : null; const activos = q?.isSuccess ? q.data.filter(l => l.activo).length : null; return <Box key={s.idSede}><Divider sx={{ mb: 2 }} /><Stack spacing={1}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', overflowWrap: 'anywhere' }}><Typography variant="h6" sx={{ flexGrow: 1 }}>{s.datos.nombre}</Typography>{s.principal && <Chip size="small" color="primary" label="Principal" />}<Chip size="small" color={s.activo ? 'success' : 'default'} label={s.activo ? 'Activa' : 'Inactiva'} /></Stack>
           <Typography color="text.secondary">{s.datos.codigo} · {catalogos.data?.paises.find(p => p.codigo === s.datos.pais)?.nombre ?? s.datos.pais}{s.datos.localidad ? ` · ${s.datos.localidad}` : ''}</Typography>
           <Typography variant="caption" color="text.secondary">Actualización: {fechaHora(s.fechaActualizacion)} · Usuario {numero(s.actualizadoPor)}</Typography>
+          <Typography color="text.secondary" variant="body2">{total === null ? (q?.isError ? 'Locales: no disponibles' : 'Consultando locales…') : `${numero(total)} locales vigentes · ${numero(activos ?? 0)} activos`}</Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+            <Button size="small" variant="contained" href={`/sedes?locales=${s.idSede}`}>Administrar locales</Button>
             <Button size="small" variant="outlined" disabled={ocupado || editor !== null || !catalogos.isSuccess} onClick={() => abrir(s)}>Editar</Button>
             <Button size="small" disabled={ocupado || editor !== null || s.principal || !s.activo} onClick={() => accion(s, 'principal')}>Designar principal</Button>
-            <Button size="small" color={s.activo ? 'warning' : 'primary'} disabled={ocupado || editor !== null || s.principal} onClick={() => accion(s, 'estado')}>{s.activo ? 'Desactivar' : 'Activar'}</Button>
-            <Button size="small" color="error" disabled={ocupado || editor !== null || porEliminar !== null || s.activo || s.principal} onClick={() => { baja.reset(); setMensaje(''); setPorEliminar(s) }}>Eliminar</Button>
+            <Button size="small" color={s.activo ? 'warning' : 'primary'} disabled={ocupado || editor !== null || s.principal || (s.activo && (activos === null || activos > 0))} onClick={() => accion(s, 'estado')}>{s.activo ? 'Desactivar' : 'Activar'}</Button>
+            <Button size="small" color="error" disabled={ocupado || editor !== null || porEliminar !== null || s.activo || s.principal || total === null || total > 0} onClick={() => { baja.reset(); setMensaje(''); setPorEliminar(s) }}>Eliminar</Button>
           </Stack>
+          {activos !== null && activos > 0 && <Typography variant="caption" color="text.secondary">Desactiva primero los locales activos de esta sede.</Typography>}
+          {total !== null && total > 0 && <Typography variant="caption" color="text.secondary">Para eliminar la sede, elimina antes sus locales vigentes.</Typography>}
           {s.principal && <Typography variant="caption" color="text.secondary">Designa otra sede principal antes de desactivar o eliminar esta.</Typography>}
-        </Stack></Box>)}
+        </Stack></Box>})}
         <Typography variant="caption">{numero(visibles.length)} de {numero(sedes.length)} sedes</Typography>
       </>}
     </Stack></CardContent></Card>
   </Stack>
+}
+
+export default function SedesPage() {
+  const valor = new URLSearchParams(window.location.search).get('locales')
+  if (valor === null) return <DirectorioSedes />
+  const idSede = Number(valor)
+  if (!/^[1-9][0-9]*$/.test(valor) || !Number.isSafeInteger(idSede)) return <Alert severity="warning" action={<Button href="/sedes">Volver a sedes</Button>}>Identificador de sede no válido.</Alert>
+  return <LocalesPage idSede={idSede} />
 }
