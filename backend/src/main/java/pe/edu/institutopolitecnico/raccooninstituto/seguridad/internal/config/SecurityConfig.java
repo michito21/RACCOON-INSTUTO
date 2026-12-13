@@ -232,6 +232,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/seguridad/microsoft365/configuracion-inicial")
                         .access(administrador)
 
+                        // Identidad y acceso: solo consulta administrativa.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/identidad-acceso")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 

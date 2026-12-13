@@ -1,6 +1,7 @@
 package pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -17,6 +18,9 @@ public final class KeycloakAdminClient {
     private static final ParameterizedTypeReference<Map<String, Object>> JSON =
             new ParameterizedTypeReference<>() {};
     private final RestClient rest;
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> JSON_LIST =
+            new ParameterizedTypeReference<>() {};
+    private final URI realmUri;
     private final URI tokenUri;
     private final URI providerUri;
     private final URI providersUri;
@@ -41,7 +45,8 @@ public final class KeycloakAdminClient {
         }
         String root = base.toString().replaceAll("/+$", "");
         tokenUri = URI.create(root + "/realms/" + realm + "/protocol/openid-connect/token");
-        providersUri = URI.create(root + "/admin/realms/" + realm + "/identity-provider/instances");
+        realmUri = URI.create(root + "/admin/realms/" + realm);
+        providersUri = URI.create(realmUri + "/identity-provider/instances");
         providerUri = URI.create(providersUri + "/microsoft365");
     }
 
@@ -163,6 +168,37 @@ public final class KeycloakAdminClient {
         } catch (RestClientException ex) {
             return new LecturaDiagnostica("OK", "NO_CONFIRMADO", null);
         }
+    }
+
+    /** Lectura interna: nunca serializar estas representaciones remotas. */
+    public record LecturaIdentidad(Map<String, Object> realm,
+            List<Map<String, Object>> proveedores, List<Map<String, Object>> navegador,
+            List<Map<String, Object>> primerAcceso) {
+        @Override public String toString() { return "LecturaIdentidad[contenido reservado]"; }
+    }
+
+    public LecturaIdentidad consultarIdentidad() {
+        try {
+            String token = obtenerToken();
+            var realm = leerIdentidad(realmUri, token, JSON);
+            var proveedores = leerIdentidad(URI.create(providersUri + "?briefRepresentation=true&first=0&max=101"), token, JSON_LIST);
+            var navegador = leerIdentidad(URI.create(realmUri + "/authentication/flows/raccoon-browser/executions"), token, JSON_LIST);
+            var primerAcceso = leerIdentidad(URI.create(realmUri + "/authentication/flows/raccoon-first-broker/executions"), token, JSON_LIST);
+            return new LecturaIdentidad(realm, proveedores, navegador, primerAcceso);
+        } catch (RestClientException ex) {
+            throw upstreamError();
+        }
+    }
+
+    private <T> T leerIdentidad(URI uri, String token, ParameterizedTypeReference<T> tipo) {
+        T resultado = rest.get().uri(uri).headers(h -> h.setBearerAuth(token))
+                .accept(MediaType.APPLICATION_JSON).retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "No se pudo consultar la configuracion de identidad de Keycloak");
+                }).body(tipo);
+        if (resultado == null) throw upstreamError();
+        return resultado;
     }
 
     private String obtenerToken() {
