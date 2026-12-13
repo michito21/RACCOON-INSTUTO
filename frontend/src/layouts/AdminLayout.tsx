@@ -29,7 +29,7 @@ const menuItems = [
   { label: 'Microsoft 365', icon: CloudIcon, path: '/configuracion/microsoft365' },
   { label: 'Sedes', icon: LocationOnIcon, path: null },
   { label: 'Personas', icon: PeopleIcon, path: null },
-  { label: 'Seguridad', icon: SecurityIcon, path: null },
+  { label: 'Seguridad', icon: SecurityIcon, path: '/configuracion/identidad-acceso' },
 ]
 const moduleItems = [
   { label: 'Académico', icon: SchoolIcon },
@@ -67,7 +67,7 @@ export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
   const nombre = apariencia.nombrePlataforma || 'RACCOON INSTITUTO'
   const seleccionado = apariencia.colorPrincipal
   const textoSeleccionado = colorTexto(seleccionado)
-  const activa = ruta === '/institucion' || ruta === '/configuracion/microsoft365' ? ruta
+  const activa = ruta === '/institucion' || ruta === '/configuracion/microsoft365' || ruta === '/configuracion/identidad-acceso' ? ruta
     : ruta === '/configuracion' || ruta.startsWith('/configuracion/') ? '/configuracion' : '/'
   const navigation = (
     <Box>

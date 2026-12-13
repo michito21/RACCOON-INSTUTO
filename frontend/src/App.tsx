@@ -9,6 +9,7 @@ import InstitucionPage from './features/core/pages/InstitucionPage'
 import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
 import AparienciaPage from './features/core/pages/AparienciaPage'
 import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
+import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
 import LoginPage from './features/seguridad/pages/LoginPage'
 import { useSesion } from './features/seguridad/hooks/useSesion'
 
@@ -84,6 +85,7 @@ export default function App() {
     : ruta === '/configuracion' ? <ConfiguracionPage />
     : ruta === '/configuracion/apariencia' ? <AparienciaPage />
     : ruta === '/configuracion/microsoft365' ? <Microsoft365Page />
+    : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />
     : <DashboardPage />
 
   return (

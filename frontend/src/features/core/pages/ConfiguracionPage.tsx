@@ -12,7 +12,7 @@ const opciones = [
   { nombre: 'Datos institucionales', descripcion: 'Razón social, RUC y contacto.', icon: BusinessIcon, ruta: '/institucion' },
   { nombre: 'Apariencia', descripcion: 'Logotipo, colores y nombre de la plataforma.', icon: PaletteIcon, ruta: '/configuracion/apariencia' },
   { nombre: 'Microsoft 365', descripcion: 'Configuración de la integración institucional.', icon: CloudIcon, ruta: '/configuracion/microsoft365' },
-  { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: null },
+  { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: '/configuracion/identidad-acceso' },
   { nombre: 'Regionalización', descripcion: 'Idioma, moneda y zona horaria.', icon: LanguageIcon, ruta: null },
   { nombre: 'Correo y notificaciones', descripcion: 'Parámetros de notificaciones.', icon: MailIcon, ruta: null },
   { nombre: 'Módulos', descripcion: 'Funcionalidades habilitadas.', icon: AppsIcon, ruta: null },
