@@ -123,6 +123,9 @@ public class SedeService {
         if (!activo && actual.principal()) {
             throw conflicto("Asigne otra sede principal antes de desactivar esta sede");
         }
+        if (!activo && existenLocales(id, true)) {
+            throw conflicto("Desactive los locales activos antes de desactivar la sede");
+        }
         jdbc.sql("""
                 UPDATE core.tb_sede SET activo = :activo, actualizado_por = :actor,
                     fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
@@ -164,6 +167,9 @@ public class SedeService {
         if (actual.activo() || actual.principal()) {
             throw conflicto("Desactive la sede y retire su condicion de principal antes de eliminarla");
         }
+        if (existenLocales(id, false)) {
+            throw conflicto("Elimine los locales vigentes antes de eliminar la sede");
+        }
         // Baja logica: conserva el identificador, codigo y referencias historicas.
         int filas = jdbc.sql("""
                 UPDATE core.tb_sede SET fecha_eliminacion = GREATEST(fecha_actualizacion, statement_timestamp()),
@@ -173,6 +179,13 @@ public class SedeService {
                     AND NOT activo AND NOT principal
                 """).param("actor", actor).param("id", id).update();
         if (filas != 1) throw conflicto("La sede cambio de estado; actualice el directorio");
+    }
+
+    private boolean existenLocales(long id, boolean soloActivos) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM core.tb_local "
+                + "WHERE id_sede = :id AND fecha_eliminacion IS NULL"
+                + (soloActivos ? " AND activo" : "") + ")")
+                .param("id", id).query(Boolean.class).single();
     }
 
     private long administrador(OidcUser usuario) {

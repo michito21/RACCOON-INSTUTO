@@ -256,6 +256,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}")
                         .access(administrador)
 
+                        // Locales fisicos: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{id}/locales",
+                                "/api/v1/core/sedes/{id}/locales/{localId}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{id}/locales")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{id}/locales/{localId}",
+                                "/api/v1/core/sedes/{id}/locales/{localId}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}/locales/{localId}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
