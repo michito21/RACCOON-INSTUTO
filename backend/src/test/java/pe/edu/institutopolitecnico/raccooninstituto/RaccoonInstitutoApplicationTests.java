@@ -94,4 +94,7 @@ class RaccoonInstitutoApplicationTests {
     @MockitoBean
     private RegionalizacionService regionalizacionService;
 
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.SedeService sedeService;
+
 }

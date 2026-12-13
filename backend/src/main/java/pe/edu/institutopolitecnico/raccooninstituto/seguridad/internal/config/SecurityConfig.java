@@ -244,6 +244,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/core/regionalizacion")
                         .access(administrador)
 
+                        // Sedes institucionales: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes", "/api/v1/core/sedes/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{id}",
+                                "/api/v1/core/sedes/{id}/estado", "/api/v1/core/sedes/{id}/principal")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
