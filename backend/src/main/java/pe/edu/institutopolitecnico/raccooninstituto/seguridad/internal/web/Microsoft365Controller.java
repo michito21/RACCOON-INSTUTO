@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365Response;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365RotacionRequest;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365ConfiguracionInicialRequest;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.Microsoft365Service;
 
@@ -35,6 +37,23 @@ public class Microsoft365Controller {
     @GetMapping
     public ResponseEntity<Microsoft365Response> consultar() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.consultar());
+    }
+
+    @PostMapping(path = "/configuracion-inicial", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> configurarInicial(@AuthenticationPrincipal OidcUser usuario,
+            @RequestBody Microsoft365ConfiguracionInicialRequest request) {
+        Long actor = autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.FORBIDDEN));
+        LOG.info("Configuracion inicial Microsoft 365 solicitada por administrador id={}", actor);
+        try {
+            service.configurarInicial(request);
+        } catch (ResponseStatusException ex) {
+            LOG.warn("Configuracion inicial Microsoft 365 no confirmada; administrador id={}, estado={}",
+                    actor, ex.getStatusCode().value());
+            throw ex;
+        }
+        LOG.info("Creacion Microsoft 365 confirmada por Keycloak; administrador id={}", actor);
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).build();
     }
 
     @PutMapping(path = "/secreto", consumes = MediaType.APPLICATION_JSON_VALUE)

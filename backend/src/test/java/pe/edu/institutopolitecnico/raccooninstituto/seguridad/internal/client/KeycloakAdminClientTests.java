@@ -104,4 +104,41 @@ class KeycloakAdminClientTests {
         assertFalse(error.toString().contains("dato-remoto-sensible"));
         server.verify();
     }
+
+    private static final String PROVIDERS = BASE + "/admin/realms/test/identity-provider/instances";
+
+    @Test
+    void creaProveedorPorPostConToken() {
+        tokenOk();
+        server.expect(requestTo(PROVIDERS)).andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer token-prueba"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andRespond(withStatus(HttpStatus.CREATED));
+        client("solo-pruebas").crearMicrosoft365(java.util.Map.of("alias", "microsoft365", "providerId", "oidc"));
+        server.verify();
+    }
+
+    @Test
+    void creacionDuplicadaDevuelveConflictoSinExponerRespuesta() {
+        tokenOk();
+        server.expect(requestTo(PROVIDERS)).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.CONFLICT).body("dato-remoto-sensible"));
+        var error = assertThrows(ResponseStatusException.class, () -> client("solo-pruebas")
+                .crearMicrosoft365(java.util.Map.of("alias", "microsoft365", "providerId", "oidc")));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertFalse(error.toString().contains("dato-remoto-sensible"));
+        server.verify();
+    }
+
+    @Test
+    void creacionRechazadaNoExponeCuerpoRemoto() {
+        tokenOk();
+        server.expect(requestTo(PROVIDERS)).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN).body("dato-remoto-sensible"));
+        var error = assertThrows(ResponseStatusException.class, () -> client("solo-pruebas")
+                .crearMicrosoft365(java.util.Map.of("alias", "microsoft365", "providerId", "oidc")));
+        assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
+        assertFalse(error.toString().contains("dato-remoto-sensible"));
+        server.verify();
+    }
 }

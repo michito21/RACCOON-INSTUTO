@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.mockito.ArgumentCaptor;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365RotacionRequest;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365ConfiguracionInicialRequest;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client.KeycloakAdminClient;
@@ -139,5 +140,81 @@ class Microsoft365ServiceTests {
     void requestNoExponeSecretoEnToString() {
         assertFalse(new Microsoft365RotacionRequest(TENANT, CLIENT, "valor-reservado").toString()
                 .contains("valor-reservado"));
+    }
+
+    private Microsoft365ConfiguracionInicialRequest inicial() {
+        return new Microsoft365ConfiguracionInicialRequest(TENANT, CLIENT, "solo-prueba", true);
+    }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void creaProveedorSoloSiNoExisteConConfiguracionSegura() {
+        when(client.consultarMicrosoft365()).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
+        service.configurarInicial(inicial());
+        ArgumentCaptor<Map> captor = ArgumentCaptor.forClass(Map.class);
+        verify(client).crearMicrosoft365(captor.capture());
+        Map<?, ?> p = captor.getValue();
+        Map<?, ?> c = (Map<?, ?>) p.get("config");
+        assertEquals("microsoft365", p.get("alias"));
+        assertEquals("oidc", p.get("providerId"));
+        assertEquals(true, p.get("enabled"));
+        assertEquals(false, p.get("trustEmail"));
+        assertEquals(false, p.get("storeToken"));
+        assertEquals("raccoon-first-broker", p.get("firstBrokerLoginFlowAlias"));
+        assertEquals(BASE + "/v2.0", c.get("issuer"));
+        assertEquals(BASE + "/oauth2/v2.0/authorize", c.get("authorizationUrl"));
+        assertEquals(BASE + "/oauth2/v2.0/token", c.get("tokenUrl"));
+        assertEquals(BASE + "/discovery/v2.0/keys", c.get("jwksUrl"));
+        assertEquals(BASE + "/oauth2/v2.0/logout", c.get("logoutUrl"));
+        assertEquals("https://graph.microsoft.com/oidc/userinfo", c.get("userInfoUrl"));
+        assertEquals(CLIENT, c.get("clientId"));
+        assertEquals("solo-prueba", c.get("clientSecret"));
+        assertEquals("true", c.get("validateSignature"));
+        assertEquals("true", c.get("useJwksUrl"));
+        assertEquals("true", c.get("pkceEnabled"));
+        assertEquals("S256", c.get("pkceMethod"));
+        assertEquals("true", c.get("filteredByClaim"));
+        assertEquals("tid", c.get("claimFilterName"));
+        assertEquals(TENANT, c.get("claimFilterValue"));
+        assertEquals("false", c.get("disableNonce"));
+        assertEquals("false", c.get("allowAdminRoleMapping"));
+        verify(client, never()).actualizarMicrosoft365(anyMap());
+    }
+
+    @Test
+    void noReemplazaProveedorExistenteInclusoDeshabilitado() {
+        var actual = providerSeguro();
+        actual.put("enabled", false);
+        when(client.consultarMicrosoft365()).thenReturn(actual);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.configurarInicial(inicial())).getStatusCode());
+        verify(client, never()).crearMicrosoft365(anyMap());
+        verify(client, never()).actualizarMicrosoft365(anyMap());
+    }
+
+    @Test
+    void noConfundeErrorDeConexionConProveedorAusente() {
+        when(client.consultarMicrosoft365()).thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY));
+        assertEquals(HttpStatus.BAD_GATEWAY, assertThrows(ResponseStatusException.class,
+                () -> service.configurarInicial(inicial())).getStatusCode());
+        verify(client, never()).crearMicrosoft365(anyMap());
+    }
+
+    @Test
+    void validaIdentificadoresSecretoYConfirmacionAntesDeConsultar() {
+        for (var request : new Microsoft365ConfiguracionInicialRequest[]{
+                new Microsoft365ConfiguracionInicialRequest(TENANT, CLIENT, "solo-prueba", false),
+                new Microsoft365ConfiguracionInicialRequest("https://ejemplo.invalid", CLIENT, "solo-prueba", true),
+                new Microsoft365ConfiguracionInicialRequest(TENANT, "invalido", "solo-prueba", true),
+                new Microsoft365ConfiguracionInicialRequest(TENANT, CLIENT, "**********", true)}) {
+            assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                    () -> service.configurarInicial(request)).getStatusCode());
+        }
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void configuracionInicialNoExponeSecretoEnToString() {
+        assertFalse(inicial().toString().contains("solo-prueba"));
     }
 }

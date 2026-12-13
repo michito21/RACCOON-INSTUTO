@@ -19,6 +19,7 @@ public final class KeycloakAdminClient {
     private final RestClient rest;
     private final URI tokenUri;
     private final URI providerUri;
+    private final URI providersUri;
     private final String clientId;
     private final String secret;
 
@@ -40,7 +41,8 @@ public final class KeycloakAdminClient {
         }
         String root = base.toString().replaceAll("/+$", "");
         tokenUri = URI.create(root + "/realms/" + realm + "/protocol/openid-connect/token");
-        providerUri = URI.create(root + "/admin/realms/" + realm + "/identity-provider/instances/microsoft365");
+        providersUri = URI.create(root + "/admin/realms/" + realm + "/identity-provider/instances");
+        providerUri = URI.create(providersUri + "/microsoft365");
     }
 
     public Map<String, Object> consultarMicrosoft365() {
@@ -85,6 +87,35 @@ public final class KeycloakAdminClient {
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Resultado de actualizacion no confirmado; verificar antes de reintentar");
+        }
+    }
+
+    /** Crea solamente el alias fijo; Keycloak rechaza duplicados incluso ante concurrencia. */
+    public void crearMicrosoft365(Map<String, Object> provider) {
+        if (!"microsoft365".equals(provider.get("alias")) || !"oidc".equals(provider.get("providerId"))) {
+            throw new IllegalArgumentException("Proveedor no permitido");
+        }
+        try {
+            String accessToken = obtenerToken();
+            var response = rest.post().uri(providersUri)
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(provider).retrieve()
+                    .onStatus(status -> status.value() != 201, (request, remote) -> {
+                        if (remote.getStatusCode().value() == 409) {
+                            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                    "El proveedor microsoft365 ya existe");
+                        }
+                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                                "Keycloak no confirmo la creacion; verificar antes de reintentar");
+                    }).toBodilessEntity();
+            if (response.getStatusCode().value() != 201) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Keycloak no confirmo la creacion; verificar antes de reintentar");
+            }
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Resultado de creacion no confirmado; verificar antes de reintentar");
         }
     }
 

@@ -228,6 +228,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/seguridad/microsoft365/secreto")
                         .access(administrador)
 
+                        .requestMatchers(HttpMethod.POST, "/api/v1/seguridad/microsoft365/configuracion-inicial")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
