@@ -12,6 +12,7 @@ import SettingsIcon from '@mui/icons-material/Settings'
 import BusinessIcon from '@mui/icons-material/Business'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
 import PeopleIcon from '@mui/icons-material/People'
+import CloudIcon from '@mui/icons-material/Cloud'
 import SecurityIcon from '@mui/icons-material/Security'
 import SchoolIcon from '@mui/icons-material/School'
 import AssignmentIcon from '@mui/icons-material/Assignment'
@@ -25,6 +26,7 @@ const menuItems = [
   { label: 'Inicio', icon: DashboardIcon, path: '/' },
   { label: 'Configuración', icon: SettingsIcon, path: '/configuracion' },
   { label: 'Institución', icon: BusinessIcon, path: '/institucion' },
+  { label: 'Microsoft 365', icon: CloudIcon, path: '/configuracion/microsoft365' },
   { label: 'Sedes', icon: LocationOnIcon, path: null },
   { label: 'Personas', icon: PeopleIcon, path: null },
   { label: 'Seguridad', icon: SecurityIcon, path: null },
@@ -65,7 +67,7 @@ export default function AdminLayout({ children, ruta }: AdminLayoutProps) {
   const nombre = apariencia.nombrePlataforma || 'RACCOON INSTITUTO'
   const seleccionado = apariencia.colorPrincipal
   const textoSeleccionado = colorTexto(seleccionado)
-  const activa = ruta === '/institucion' ? ruta
+  const activa = ruta === '/institucion' || ruta === '/configuracion/microsoft365' ? ruta
     : ruta === '/configuracion' || ruta.startsWith('/configuracion/') ? '/configuracion' : '/'
   const navigation = (
     <Box>
