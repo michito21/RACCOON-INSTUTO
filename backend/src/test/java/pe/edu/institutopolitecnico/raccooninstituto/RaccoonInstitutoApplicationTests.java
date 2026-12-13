@@ -103,4 +103,10 @@ class RaccoonInstitutoApplicationTests {
     @MockitoBean
     private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.TipoAmbienteService tipoAmbienteService;
 
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.EdificioService edificioService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.NivelService nivelService;
+
 }

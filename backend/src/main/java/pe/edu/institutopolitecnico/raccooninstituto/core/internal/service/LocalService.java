@@ -101,6 +101,12 @@ public class LocalService {
         LocalResponse actual = buscar(sede, id);
         if (activo && !estadoSede(sede)) throw conflicto("Active primero la sede");
         if (actual.activo() == activo) return actual;
+        if (!activo && jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM core.tb_edificio WHERE id_local = :id
+                    AND activo AND fecha_eliminacion IS NULL)
+                """).param("id", id).query(Boolean.class).single()) {
+            throw conflicto("Desactive primero los edificios activos del local");
+        }
         jdbc.sql("""
                 UPDATE core.tb_local SET activo = :activo, actualizado_por = :actor,
                     fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
@@ -114,6 +120,12 @@ public class LocalService {
         long actor = administrador(usuario);
         bloquearInstitucion();
         if (buscar(sede, id).activo()) throw conflicto("Desactive primero el local");
+        if (jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM core.tb_edificio WHERE id_local = :id
+                    AND fecha_eliminacion IS NULL)
+                """).param("id", id).query(Boolean.class).single()) {
+            throw conflicto("Elimine primero los edificios vigentes del local");
+        }
         int filas = jdbc.sql("""
                 UPDATE core.tb_local SET fecha_eliminacion = GREATEST(fecha_actualizacion, statement_timestamp()),
                     eliminado_por = :actor, actualizado_por = :actor,

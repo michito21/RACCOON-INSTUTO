@@ -280,6 +280,29 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/core/tipos-ambiente/{id}")
                         .access(administrador)
 
+                        // Edificios y niveles: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/edificios",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/edificios")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}")
+                        .access(administrador)
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
