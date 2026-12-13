@@ -268,6 +268,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}/locales/{localId}")
                         .access(administrador)
 
+                        // Tipos de ambiente: catalogo institucional administrativo.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/tipos-ambiente",
+                                "/api/v1/core/tipos-ambiente/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/tipos-ambiente")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/tipos-ambiente/{id}",
+                                "/api/v1/core/tipos-ambiente/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/tipos-ambiente/{id}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
