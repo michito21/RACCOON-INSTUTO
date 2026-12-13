@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 
 import {
     Accordion,
@@ -41,6 +42,7 @@ const indicators = [
 ]
 
 export default function DashboardPage() {
+    const { fechaHora } = useRegionalizacion()
 
     const health = useQuery({
         queryKey: ['system', 'health'],
@@ -319,11 +321,7 @@ export default function DashboardPage() {
                                 color="text.secondary"
                             >
                                 Última consulta institucional:{' '}
-                                {new Date(
-                                    instalacion.dataUpdatedAt,
-                                ).toLocaleString('es-PE', {
-                                    timeZone: 'America/Lima',
-                                })}
+                                {fechaHora(instalacion.dataUpdatedAt)}
                             </Typography>
                         )}
 

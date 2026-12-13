@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -28,6 +29,7 @@ function VistaArchivo({ archivo }: { archivo: File }) {
 }
 
 export default function RecursoVisualCard({ tipo, recurso }: Props) {
+  const { numero } = useRegionalizacion()
   const cliente = useQueryClient()
   const selector = useRef<HTMLInputElement>(null)
   const [archivo, setArchivo] = useState<File | null>(null)
@@ -95,7 +97,7 @@ export default function RecursoVisualCard({ tipo, recurso }: Props) {
             ) : <Typography variant="body2">Sin imagen personalizada</Typography>}
           </Box>
           <Typography variant="caption" color="text.secondary">
-            {archivo ? `Vista previa sin guardar: ${archivo.name}` : recurso ? `${recurso.ancho} × ${recurso.alto} px · ${(recurso.tamanoBytes / 1024).toFixed(1)} KiB` : 'Se utilizará la identidad predeterminada.'}
+            {archivo ? `Vista previa sin guardar: ${archivo.name}` : recurso ? `${recurso.ancho} × ${recurso.alto} px · ${numero(recurso.tamanoBytes / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KiB` : 'Se utilizará la identidad predeterminada.'}
           </Typography>
           <input type="file" ref={selector} aria-label={`Seleccionar ${nombres[tipo]}`} accept={favicon ? 'image/png' : 'image/png,image/jpeg'} disabled={mutacion.isPending}
             onChange={e => seleccionar(e.target.files?.[0])} style={{ width: '100%', fontSize: '0.85rem' }} />

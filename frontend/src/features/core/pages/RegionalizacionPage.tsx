@@ -7,11 +7,12 @@ import LanguageIcon from '@mui/icons-material/Language'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CATALOGOS_REGIONALES_QUERY_KEY, REGIONALIZACION_QUERY_KEY, getCatalogosRegionales,
-  getRegionalizacion, guardarRegionalizacion, regionalizacionValida,
+  guardarRegionalizacion, regionalizacionValida,
   type CatalogosRegionales, type DatosRegionalizacion, type OpcionRegional,
   type FormatoFecha, type FormatoHora,
 } from '../api/regionalizacionApi'
 import { vistaPreviaRegional } from '../../../shared/regionalizacion/formatosRegionales'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 
 const VACIA: DatosRegionalizacion = {
   pais: '', locale: '', moneda: '', zonaHoraria: '', formatoFecha: 'yyyy-MM-dd', formatoHora: 24,
@@ -84,7 +85,7 @@ function Formulario({ inicial, catalogos }: { inicial: DatosRegionalizacion | nu
     mutacion.mutate(datos)
   }
   return <form onSubmit={guardar}><Stack spacing={3}>
-    <Alert severity={guardados ? 'info' : 'warning'}>{guardados ? 'Preferencias regionales configuradas. La aplicación general de formatos se incorporará en la siguiente etapa.' : 'Aún no hay preferencias regionales guardadas. Selecciona los valores de tu institución.'}</Alert>
+    <Alert severity={guardados ? 'info' : 'warning'}>{guardados ? 'Preferencias regionales configuradas. Los formatos del panel se actualizan al guardar; no se modifican fechas ni importes almacenados.' : 'Aún no hay preferencias regionales guardadas. Selecciona los valores de tu institución.'}</Alert>
     {modificado && <Alert severity="warning">Tienes cambios sin guardar.</Alert>}
     {mensaje && <Alert severity="success">{mensaje}</Alert>}
     {mutacion.isError && <Alert severity="error">{mutacion.error.message}</Alert>}
@@ -120,7 +121,7 @@ function Formulario({ inicial, catalogos }: { inicial: DatosRegionalizacion | nu
   </Stack></form>
 }
 export default function RegionalizacionPage() {
-  const regional = useQuery({ queryKey: REGIONALIZACION_QUERY_KEY, queryFn: ({ signal }) => getRegionalizacion(signal), retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false })
+  const { consulta: regional } = useRegionalizacion()
   const catalogos = useQuery({ queryKey: CATALOGOS_REGIONALES_QUERY_KEY, queryFn: ({ signal }) => getCatalogosRegionales(signal), retry: false, staleTime: Infinity, refetchOnWindowFocus: false })
   return <Stack spacing={3}>
     <Box>

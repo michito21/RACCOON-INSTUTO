@@ -4,6 +4,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import SecurityIcon from '@mui/icons-material/Security'
 import { useQuery } from '@tanstack/react-query'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 import { getIdentidadAcceso, IDENTIDAD_ACCESO_QUERY_KEY, type IdentidadAcceso, type Ejecucion } from '../api/identidadAccesoApi'
 
 const noInformado = 'No informado'
@@ -117,6 +118,7 @@ function Panel({ d }: { d: IdentidadAcceso }) {
   </Stack>
 }
 export default function IdentidadAccesoPage() {
+  const { fechaHora } = useRegionalizacion()
   const consulta = useQuery({ queryKey: IDENTIDAD_ACCESO_QUERY_KEY, queryFn: ({ signal }) => getIdentidadAcceso(signal), retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, staleTime: 0 })
   return <Stack spacing={3}>
     <Box><Typography variant="overline" color="text.secondary">ADMINISTRACIÓN / CONFIGURACIÓN / IDENTIDAD Y ACCESO</Typography>
@@ -127,7 +129,7 @@ export default function IdentidadAccesoPage() {
     <Alert severity="info">Modo de solo lectura. Las políticas se administran en Keycloak; RACCOON no las modifica desde esta pantalla.</Alert>
     <Button variant="outlined" startIcon={consulta.isFetching ? <CircularProgress size={18} /> : <RefreshIcon />} disabled={consulta.isFetching} onClick={() => void consulta.refetch()} sx={{ alignSelf: 'flex-start' }}>{consulta.isFetching ? 'Consultando…' : 'Actualizar información'}</Button>
     {consulta.isPending ? <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress /></Box> : consulta.isError ? <Alert severity="error">{consulta.error.message}</Alert> : consulta.data ? <>
-      <Typography variant="caption" color="text.secondary">Última consulta: {new Date(consulta.dataUpdatedAt).toLocaleString()}</Typography>
+      <Typography variant="caption" color="text.secondary">Última consulta: {fechaHora(consulta.dataUpdatedAt)}</Typography>
       <Panel d={consulta.data} />
     </> : null}
   </Stack>

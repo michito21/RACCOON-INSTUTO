@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 import { Alert, Button, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material'
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart'
 import { getDiagnosticoMicrosoft365, type Microsoft365Diagnostico } from '../api/microsoft365Api'
 
 export default function Microsoft365DiagnosticoCard({ bloqueado }: { bloqueado: boolean }) {
+  const { fechaHora } = useRegionalizacion()
   const [resultado, setResultado] = useState<Microsoft365Diagnostico | null>(null)
   const [pendiente, setPendiente] = useState(false)
   const [error, setError] = useState('')
@@ -33,7 +35,7 @@ export default function Microsoft365DiagnosticoCard({ bloqueado }: { bloqueado: 
     </Button>
     {error && <Alert severity="error">{error}</Alert>}
     {resultado && <Stack spacing={2}>
-      <Typography variant="caption" color="text.secondary">Consulta: {new Date(resultado.fecha).toLocaleString()}</Typography>
+      <Typography variant="caption" color="text.secondary">Consulta: {fechaHora(resultado.fecha)}</Typography>
       <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
         <Chip size="small" color="success" variant="outlined" label={`${correctas} correctas`} />
         <Chip size="small" color={revisar ? 'warning' : 'default'} variant="outlined" label={`${revisar} por revisar`} />

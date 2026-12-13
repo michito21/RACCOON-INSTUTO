@@ -4,6 +4,7 @@ import {
 import LogoutIcon from '@mui/icons-material/Logout'
 import AdminLayout from './layouts/AdminLayout'
 import TemaInstitucional from './shared/theme/TemaInstitucional'
+import RegionalizacionInstitucional, { AvisoRegional } from './shared/regionalizacion/RegionalizacionInstitucional'
 import DashboardPage from './features/core/pages/DashboardPage'
 import InstitucionPage from './features/core/pages/InstitucionPage'
 import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
@@ -96,21 +97,24 @@ export default function App() {
 
   return (
     <TemaInstitucional>
-      <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu}>
-        <Stack spacing={2}>
-          <Box sx={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            flexWrap: 'wrap', gap: 2,
-          }}>
-            <Box>
-              <Typography variant="body2">Sesión iniciada</Typography>
-              <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
+      <RegionalizacionInstitucional key={claveMenu}>
+        <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu}>
+          <Stack spacing={2}>
+            <Box sx={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              flexWrap: 'wrap', gap: 2,
+            }}>
+              <Box>
+                <Typography variant="body2">Sesión iniciada</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
+              </Box>
+              {cerrarSesion}
             </Box>
-            {cerrarSesion}
-          </Box>
-          {pagina}
-        </Stack>
-      </AdminLayout>
+            <AvisoRegional />
+            {pagina}
+          </Stack>
+        </AdminLayout>
+      </RegionalizacionInstitucional>
     </TemaInstitucional>
   )
 }
