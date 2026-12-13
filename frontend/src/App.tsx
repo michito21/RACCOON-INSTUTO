@@ -10,6 +10,7 @@ import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
 import AparienciaPage from './features/core/pages/AparienciaPage'
 import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
 import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
+import RegionalizacionPage from './features/core/pages/RegionalizacionPage'
 import PreferenciasMenuPage from './features/core/pages/PreferenciasMenuPage'
 import { clavePreferenciasMenu } from './shared/navigation/preferenciasMenu'
 import LoginPage from './features/seguridad/pages/LoginPage'
@@ -89,6 +90,7 @@ export default function App() {
     : ruta === '/configuracion/apariencia' ? <AparienciaPage />
     : ruta === '/configuracion/microsoft365' ? <Microsoft365Page />
     : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />
+    : ruta === '/configuracion/regionalizacion' ? <RegionalizacionPage />
     : ruta === '/configuracion/preferencias-menu' ? <PreferenciasMenuPage key={claveMenu} claveMenu={claveMenu} />
     : <DashboardPage />
 
