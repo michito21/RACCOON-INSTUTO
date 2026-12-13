@@ -12,7 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Cliente de solo lectura; no acepta destinos ni alias suministrados por el navegador. */
+/** Cliente administrativo; no acepta destinos ni alias suministrados por el navegador. */
 public final class KeycloakAdminClient {
     private static final ParameterizedTypeReference<Map<String, Object>> JSON =
             new ParameterizedTypeReference<>() {};
@@ -44,28 +44,8 @@ public final class KeycloakAdminClient {
     }
 
     public Map<String, Object> consultarMicrosoft365() {
-        if (secret == null || secret.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Cliente tecnico de Keycloak no configurado");
-        }
         try {
-            var form = new LinkedMultiValueMap<String, String>();
-            form.add("grant_type", "client_credentials");
-            form.add("client_id", clientId);
-            form.add("client_secret", secret);
-            var token = rest.post().uri(tokenUri)
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(form).retrieve()
-                    .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
-                        throw upstreamError();
-                    }).body(JSON);
-            if (token == null || !(token.get("access_token") instanceof String accessToken)
-                    || !accessToken.matches("[A-Za-z0-9._~+/=-]+")
-                    || !(token.get("token_type") instanceof String kind)
-                    || !"Bearer".equalsIgnoreCase(kind)) {
-                throw upstreamError();
-            }
+            String accessToken = obtenerToken();
             var provider = rest.get().uri(providerUri)
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .accept(MediaType.APPLICATION_JSON).retrieve()
@@ -84,6 +64,53 @@ public final class KeycloakAdminClient {
             // No propagar el cuerpo remoto, tokens, credenciales ni la excepcion original.
             throw upstreamError();
         }
+    }
+
+    /** Actualiza exclusivamente la instancia fija, sin reintentos ni redirecciones. */
+    public void actualizarMicrosoft365(Map<String, Object> provider) {
+        try {
+            String accessToken = obtenerToken();
+            var response = rest.put().uri(providerUri)
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(provider).retrieve()
+                    .onStatus(status -> status.value() != 204, (request, remote) -> {
+                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                                "Keycloak no confirmo la actualizacion; verificar antes de reintentar");
+                    }).toBodilessEntity();
+            if (response.getStatusCode().value() != 204) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Keycloak no confirmo la actualizacion; verificar antes de reintentar");
+            }
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Resultado de actualizacion no confirmado; verificar antes de reintentar");
+        }
+    }
+
+    private String obtenerToken() {
+        if (secret == null || secret.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Cliente tecnico de Keycloak no configurado");
+        }
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("grant_type", "client_credentials");
+        form.add("client_id", clientId);
+        form.add("client_secret", secret);
+        var token = rest.post().uri(tokenUri)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(form).retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                    throw upstreamError();
+                }).body(JSON);
+        if (token == null || !(token.get("access_token") instanceof String accessToken)
+                || !accessToken.matches("[A-Za-z0-9._~+/=-]+")
+                || !(token.get("token_type") instanceof String kind)
+                || !"Bearer".equalsIgnoreCase(kind)) {
+            throw upstreamError();
+        }
+        return accessToken;
     }
 
     private static ResponseStatusException upstreamError() {

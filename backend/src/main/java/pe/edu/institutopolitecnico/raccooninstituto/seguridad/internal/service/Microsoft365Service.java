@@ -1,6 +1,7 @@
 package pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service;
 
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client.KeycloakAdminClient;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365Response;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365RotacionRequest;
 
 @Service
 public class Microsoft365Service {
@@ -26,7 +28,10 @@ public class Microsoft365Service {
     }
 
     public Microsoft365Response consultar() {
-        Map<String, Object> idp = client.consultarMicrosoft365();
+        return representar(client.consultarMicrosoft365());
+    }
+
+    private Microsoft365Response representar(Map<String, Object> idp) {
         if (!"microsoft365".equals(idp.get("alias")) || !"oidc".equals(idp.get("providerId"))
                 || !(idp.get("config") instanceof Map<?, ?> config)) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Proveedor inesperado de Keycloak");
@@ -53,6 +58,58 @@ public class Microsoft365Service {
                 enabled(config.get("validateSignature")), enabled(config.get("useJwksUrl")),
                 enabled(config.get("pkceEnabled")) && "S256".equals(config.get("pkceMethod")),
                 tenantFilter, endpoints);
+    }
+
+    /** Solo rota la credencial del proveedor actual. No modifica su identidad ni destino. */
+    public synchronized void rotarSecreto(Microsoft365RotacionRequest request) {
+        if (request == null || request.tenantId() == null || request.clientId() == null
+                || !request.tenantId().matches(UUID_REGEX) || !request.clientId().matches(UUID_REGEX)
+                || !secretoValido(request.nuevoClientSecret())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Datos de rotacion invalidos");
+        }
+        Map<String, Object> actual = client.consultarMicrosoft365();
+        Microsoft365Response vista = representar(actual);
+        if (!request.tenantId().equalsIgnoreCase(vista.tenantId())
+                || !request.clientId().equalsIgnoreCase(vista.clientId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La identidad del proveedor cambio; recargar");
+        }
+        Map<?, ?> config = (Map<?, ?>) actual.get("config");
+        String base = "https://login.microsoftonline.com/" + vista.tenantId();
+        if (!Boolean.TRUE.equals(vista.habilitado())
+                || !Boolean.FALSE.equals(vista.trustEmail()) || !Boolean.FALSE.equals(vista.storeToken())
+                || !"raccoon-first-broker".equals(vista.firstBrokerLoginFlowAlias())
+                || !vista.validacionFirmas() || !vista.jwksHabilitado() || !vista.pkceS256()
+                || !vista.filtroTenantCorrecto() || !vista.endpointsMicrosoftCorrectos()
+                || !"client_secret_post".equals(config.get("clientAuthMethod"))
+                || !"https://graph.microsoft.com/oidc/userinfo".equals(config.get("userInfoUrl"))
+                || !(base + "/oauth2/v2.0/logout").equals(config.get("logoutUrl"))
+                || !Boolean.FALSE.equals(bool(config.get("disableNonce")))
+                || !Boolean.FALSE.equals(bool(config.get("disableUserInfo")))
+                || !vacio(config.get("tokenIntrospectionUrl"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Configuracion de seguridad incompatible con la rotacion");
+        }
+        // Copiar la representacion del servidor; nunca aceptar un mapa de configuracion del navegador.
+        var nuevoConfig = new LinkedHashMap<String, Object>();
+        for (var entry : config.entrySet()) {
+            if (!(entry.getKey() instanceof String key)) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Configuracion remota invalida");
+            }
+            nuevoConfig.put(key, entry.getValue());
+        }
+        nuevoConfig.put("clientSecret", request.nuevoClientSecret());
+        var nuevo = new LinkedHashMap<>(actual);
+        nuevo.put("config", nuevoConfig);
+        client.actualizarMicrosoft365(nuevo);
+    }
+
+    private static boolean vacio(Object value) {
+        return value == null || value instanceof String s && s.isBlank();
+    }
+
+    private static boolean secretoValido(String value) {
+        return value != null && !value.isBlank() && value.length() <= 1024
+                && value.equals(value.strip()) && !value.matches("\\*+")
+                && !value.contains("${") && value.chars().noneMatch(Character::isISOControl);
     }
 
     private static String text(Object value) {

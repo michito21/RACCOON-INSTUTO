@@ -80,4 +80,28 @@ class KeycloakAdminClientTests {
                 () -> client("solo-pruebas").consultarMicrosoft365()).getStatusCode());
         server.verify();
     }
+    @Test
+    void actualizaSoloAliasFijoConToken() {
+        tokenOk();
+        server.expect(requestTo(PROVIDER)).andExpect(method(HttpMethod.PUT))
+                .andExpect(header("Authorization", "Bearer token-prueba"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("{\"config\":{\"clientSecret\":\"solo-prueba\"}}"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        client("solo-pruebas").actualizarMicrosoft365(java.util.Map.of("config",
+                java.util.Map.of("clientSecret", "solo-prueba")));
+        server.verify();
+    }
+
+    @Test
+    void actualizacionRechazadaNoExponeCuerpoRemoto() {
+        tokenOk();
+        server.expect(requestTo(PROVIDER)).andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN).body("dato-remoto-sensible"));
+        var error = assertThrows(ResponseStatusException.class, () -> client("solo-pruebas")
+                .actualizarMicrosoft365(java.util.Map.of()));
+        assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
+        assertFalse(error.toString().contains("dato-remoto-sensible"));
+        server.verify();
+    }
 }
