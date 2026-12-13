@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
 import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
     Alert,
     Box,
     Button,
@@ -14,6 +17,7 @@ import {
 } from '@mui/material'
 
 import RefreshIcon from '@mui/icons-material/Refresh'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import SchoolIcon from '@mui/icons-material/School'
 import PeopleIcon from '@mui/icons-material/People'
 import BusinessIcon from '@mui/icons-material/Business'
@@ -65,6 +69,14 @@ export default function DashboardPage() {
     const configurada =
         instalacion.isSuccess &&
         instalacion.data.configuracionInstitucionalCompleta
+
+    const estadoSistema = health.isError || instalacion.isError || institucion.isError
+        ? { etiqueta: 'Revisar', color: 'error' as const }
+        : health.isPending || instalacion.isPending || institucion.isPending
+            ? { etiqueta: 'Consultando…', color: 'default' as const }
+            : health.data?.status === 'UP' && configurada
+                ? { etiqueta: 'Operativo', color: 'success' as const }
+                : { etiqueta: 'Revisar', color: 'warning' as const }
 
     function refreshSystem() {
         void Promise.all([
@@ -144,14 +156,21 @@ export default function DashboardPage() {
                 ))}
             </Box>
 
-            <Card>
-                <CardContent>
-                    <Stack spacing={2}>
-
-                        <Typography variant="h6">
+            <Accordion disableGutters defaultExpanded={false} sx={{ borderRadius: 2, '&:before': { display: 'none' } }}>
+                <AccordionSummary
+                    expandIcon={<ExpandMoreIcon />}
+                    id="estado-sistema-titulo"
+                    aria-controls="estado-sistema-detalle"
+                >
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', width: '100%', pr: 2 }}>
+                        <Typography variant="h6" sx={{ flexGrow: 1 }}>
                             Estado del sistema
                         </Typography>
-
+                        <Chip size="small" label={estadoSistema.etiqueta} color={estadoSistema.color} />
+                    </Stack>
+                </AccordionSummary>
+                <AccordionDetails>
+                    <Stack spacing={2}>
                         <Divider />
 
                         <Stack
@@ -309,8 +328,8 @@ export default function DashboardPage() {
                         )}
 
                     </Stack>
-                </CardContent>
-            </Card>
+                </AccordionDetails>
+            </Accordion>
 
             <Card>
                 <CardContent>
