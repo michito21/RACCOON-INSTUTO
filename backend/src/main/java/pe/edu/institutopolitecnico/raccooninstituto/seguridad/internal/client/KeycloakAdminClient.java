@@ -1,0 +1,93 @@
+package pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.client;
+
+import java.net.URI;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Cliente de solo lectura; no acepta destinos ni alias suministrados por el navegador. */
+public final class KeycloakAdminClient {
+    private static final ParameterizedTypeReference<Map<String, Object>> JSON =
+            new ParameterizedTypeReference<>() {};
+    private final RestClient rest;
+    private final URI tokenUri;
+    private final URI providerUri;
+    private final String clientId;
+    private final String secret;
+
+    public KeycloakAdminClient(RestClient rest, String baseUrl, String realm,
+            String clientId, String secret) {
+        this.rest = rest;
+        this.clientId = clientId;
+        this.secret = secret;
+        URI base = URI.create(baseUrl);
+        boolean loopback = base.getHost() != null && Set.of("127.0.0.1", "localhost", "[::1]", "::1")
+                .contains(base.getHost().toLowerCase(java.util.Locale.ROOT));
+        if (base.getHost() == null || base.getUserInfo() != null || base.getQuery() != null
+                || base.getFragment() != null || !("https".equalsIgnoreCase(base.getScheme())
+                || ("http".equalsIgnoreCase(base.getScheme()) && loopback))) {
+            throw new IllegalArgumentException("Keycloak Admin requiere HTTPS o HTTP local y URL sin credenciales");
+        }
+        if (!realm.matches("[A-Za-z0-9_-]+") || clientId.isBlank()) {
+            throw new IllegalArgumentException("Realm o cliente tecnico invalido");
+        }
+        String root = base.toString().replaceAll("/+$", "");
+        tokenUri = URI.create(root + "/realms/" + realm + "/protocol/openid-connect/token");
+        providerUri = URI.create(root + "/admin/realms/" + realm + "/identity-provider/instances/microsoft365");
+    }
+
+    public Map<String, Object> consultarMicrosoft365() {
+        if (secret == null || secret.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Cliente tecnico de Keycloak no configurado");
+        }
+        try {
+            var form = new LinkedMultiValueMap<String, String>();
+            form.add("grant_type", "client_credentials");
+            form.add("client_id", clientId);
+            form.add("client_secret", secret);
+            var token = rest.post().uri(tokenUri)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(form).retrieve()
+                    .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                        throw upstreamError();
+                    }).body(JSON);
+            if (token == null || !(token.get("access_token") instanceof String accessToken)
+                    || !accessToken.matches("[A-Za-z0-9._~+/=-]+")
+                    || !(token.get("token_type") instanceof String kind)
+                    || !"Bearer".equalsIgnoreCase(kind)) {
+                throw upstreamError();
+            }
+            var provider = rest.get().uri(providerUri)
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .accept(MediaType.APPLICATION_JSON).retrieve()
+                    .onStatus(status -> !status.is2xxSuccessful(), (request, response) -> {
+                        if (response.getStatusCode().value() == 404) {
+                            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                    "Proveedor microsoft365 no encontrado");
+                        }
+                        throw upstreamError();
+                    }).body(JSON);
+            if (provider == null) {
+                throw upstreamError();
+            }
+            return provider;
+        } catch (RestClientException ex) {
+            // No propagar el cuerpo remoto, tokens, credenciales ni la excepcion original.
+            throw upstreamError();
+        }
+    }
+
+    private static ResponseStatusException upstreamError() {
+        return new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "No se pudo consultar Keycloak");
+    }
+}

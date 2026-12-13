@@ -222,6 +222,10 @@ public class SecurityConfig {
                                 "/api/v1/core/apariencia/recursos/{tipo}")
                         .access(administrador)
 
+                        // Consulta administrativa de Microsoft 365.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/microsoft365")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
