@@ -25,6 +25,8 @@ import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.Aparie
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.RecursoVisualService;
 
+import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.RegionalizacionService;
+
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude="
                 + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
@@ -88,5 +90,8 @@ class RaccoonInstitutoApplicationTests {
 
     @MockitoBean
     private RecursoVisualService recursoVisualService;
+
+    @MockitoBean
+    private RegionalizacionService regionalizacionService;
 
 }

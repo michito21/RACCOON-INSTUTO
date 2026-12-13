@@ -236,6 +236,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/identidad-acceso")
                         .access(administrador)
 
+                        // Regionalizacion institucional: lectura y escritura administrativa.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/core/regionalizacion",
+                                "/api/v1/core/regionalizacion/catalogos")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/regionalizacion")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 
