@@ -57,6 +57,19 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const claveSubmenuSedes = `${claveMenu}:submenu-sedes`
+  const [sedesAbiertas, setSedesAbiertas] = useState(() => {
+    try {
+      const guardado = sessionStorage.getItem(claveSubmenuSedes)
+      return guardado === null ? ruta === '/sedes' : guardado === '1'
+    } catch { return ruta === '/sedes' }
+  })
+  function alternarSubmenuSedes() {
+    const abierto = !sedesAbiertas
+    setSedesAbiertas(abierto)
+    try { sessionStorage.setItem(claveSubmenuSedes, abierto ? '1' : '0') }
+    catch { /* La navegacion sigue disponible sin almacenamiento. */ }
+  }
   const ocultos = useMenuOculto(claveMenu)
   const modulosVisibles = moduleItems.filter(item => !ocultos.includes(item.id))
   const { apariencia, recursos } = useTemaInstitucional()
@@ -94,6 +107,29 @@ export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutPr
             mx: 1, borderRadius: 2,
             '&:hover': { backgroundColor: alpha(texto, 0.08) },
             '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: seleccionado, color: textoSeleccionado, outline: `1px solid ${texto}`, outlineOffset: '-1px' },
+          }
+          if (path === '/sedes') {
+            const p = new URLSearchParams(window.location.search)
+            const vista = p.get('tiposAmbiente') === '1' ? 'tipos' : p.has('infraestructura') || p.get('vista') === 'edificios' ? 'edificios' : p.has('locales') || p.get('vista') === 'locales' ? 'locales' : 'sedes'
+            const contexto = new URLSearchParams()
+            if (activa === path && p.has('locales')) contexto.set('locales', p.get('locales') ?? '')
+            const sedeQuery = contexto.toString() ? `${contexto.toString()}&` : ''
+            if (activa === path && p.has('infraestructura')) contexto.set('infraestructura', p.get('infraestructura') ?? '')
+            const infraQuery = contexto.toString() ? `${contexto.toString()}&` : ''
+            const opciones = [
+              { id: 'locales', label: 'Locales', href: `/sedes?${sedeQuery}vista=locales` },
+              { id: 'edificios', label: 'Ambientes e infraestructura', href: `/sedes?${infraQuery}vista=edificios` },
+              { id: 'tipos', label: 'Tipos de ambiente', href: `/sedes?${infraQuery}tiposAmbiente=1` },
+            ]
+            return <Box key={label}>
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <ListItemButton component="a" href={path} selected={activa === path && vista === 'sedes'} aria-current={activa === path && vista === 'sedes' ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0 }}>{contenido}</ListItemButton>
+                <IconButton size="small" aria-label={sedesAbiertas ? 'Ocultar submenús de Sedes' : 'Mostrar submenús de Sedes'} aria-expanded={sedesAbiertas} onClick={alternarSubmenuSedes} sx={{ color: 'inherit', mr: 1 }}>
+                  <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{sedesAbiertas ? '▾' : '▸'}</Typography>
+                </IconButton>
+              </Box>
+              {sedesAbiertas && opciones.map(o => <ListItemButton key={o.id} component="a" href={o.href} selected={activa === path && vista === o.id} aria-current={activa === path && vista === o.id ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 5, py: 0.5 }}><ListItemText primary={o.label} /></ListItemButton>)}
+            </Box>
           }
           return path ? (
             <ListItemButton key={label} component="a" href={path}

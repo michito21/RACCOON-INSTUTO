@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import BusinessIcon from '@mui/icons-material/Business'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import NavegacionInfra, { type VistaDirectorio } from '../components/NavegacionInfra'
+import AvisoOperacion from '../components/AvisoOperacion'
+import { TiposAmbientePage } from './InfraestructuraPage'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { eliminarSede, getSedes, modificarSede, SEDES_QUERY_KEY, type DatosSedeEntrada, type OperacionSede, type Sede } from '../api/sedesApi'
 import { CATALOGOS_REGIONALES_QUERY_KEY, getCatalogosRegionales, type OpcionRegional } from '../api/regionalizacionApi'
@@ -65,19 +69,20 @@ function DirectorioSedes() {
   const [editor, setEditor] = useState<Sede | 'nuevo' | null>(null)
   const [porEliminar, setPorEliminar] = useState<Sede | null>(null)
   const [mensaje, setMensaje] = useState('')
+  const [aviso, setAviso] = useState<string | null>(null)
   const [reconsultar, setReconsultar] = useState(false)
   const mutacion = useMutation({ mutationFn: modificarSede, retry: false,
     onSuccess: async (sedeGuardada, o) => {
       if (o.tipo === 'crear' || o.tipo === 'editar') setEditor(null)
       setMensaje(o.tipo === 'crear' ? `Sede registrada con código ${sedeGuardada.datos.codigo}.` : 'Operación realizada correctamente.')
       await cliente.invalidateQueries({ queryKey: SEDES_QUERY_KEY })
-    }, onError: () => setReconsultar(true) })
+    }, onError: (error) => { setEditor(null); setReconsultar(true); setAviso(error.message) } })
   const baja = useMutation({ mutationFn: eliminarSede, retry: false,
     onSuccess: async () => {
       setPorEliminar(null)
       setMensaje('Sede eliminada del directorio. Se conserva su historial.')
       await cliente.invalidateQueries({ queryKey: SEDES_QUERY_KEY })
-    }, onError: () => { setPorEliminar(null); setReconsultar(true) } })
+    }, onError: (error) => { setPorEliminar(null); setReconsultar(true); setAviso(error.message) } })
   const sedes = listado.data ?? [], activas = sedes.filter(s => s.activo).length
   const consultasLocales = useQueries({ queries: sedes.map(s => ({ queryKey: localesKey(s.idSede), queryFn: ({ signal }: { signal: AbortSignal }) => getLocales(s.idSede, signal), retry: false })) })
   const localesPorSede = new Map(sedes.map((s, i) => [s.idSede, consultasLocales[i]]))
@@ -93,8 +98,8 @@ function DirectorioSedes() {
   return <Stack spacing={3}>
     <Box><Typography variant="overline" color="text.secondary">ADMINISTRACIÓN / SEDES</Typography><Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><BusinessIcon color="primary" fontSize="large" /><Typography variant="h4">Sedes institucionales</Typography></Stack><Typography color="text.secondary">Administra el directorio, la sede principal y los estados operativos.</Typography></Box>
     {mensaje && <Alert severity="success">{mensaje}</Alert>}
-    {mutacion.isError && <Alert severity="error">{mutacion.error.message} Actualiza el listado antes de continuar.</Alert>}
-    {baja.isError && <Alert severity="error">{baja.error.message} Actualiza el listado antes de continuar.</Alert>}
+    <AvisoOperacion mensaje={aviso} cerrar={() => { setAviso(null); if (reconsultar) void actualizar() }} />
+    {reconsultar && !aviso && <Alert severity="warning">Actualiza el listado si la consulta no se ha completado.</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
       {([['Total de sedes', sedes.length], ['Activas', activas], ['Inactivas', sedes.length - activas]] as const).map(([t, v]) => <Card key={t} variant="outlined"><CardContent><Typography color="text.secondary">{t}</Typography><Typography variant="h4">{listado.isSuccess ? numero(v) : '—'}</Typography></CardContent></Card>)}
     </Box>
@@ -130,12 +135,15 @@ function DirectorioSedes() {
           <Typography color="text.secondary">{s.datos.codigo} · {catalogos.data?.paises.find(p => p.codigo === s.datos.pais)?.nombre ?? s.datos.pais}{s.datos.localidad ? ` · ${s.datos.localidad}` : ''}</Typography>
           <Typography variant="caption" color="text.secondary">Actualización: {fechaHora(s.fechaActualizacion)} · Usuario {numero(s.actualizadoPor)}</Typography>
           <Typography color="text.secondary" variant="body2">{total === null ? (q?.isError ? 'Locales: no disponibles' : 'Consultando locales…') : `${numero(total)} locales vigentes · ${numero(activos ?? 0)} activos`}</Typography>
+          <Accordion disableGutters variant="outlined"><AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography variant="body2">Ver locales ({total === null ? '—' : numero(total)})</Typography></AccordionSummary><AccordionDetails><Stack spacing={1}>
+            {q?.isSuccess ? q.data.length ? q.data.map(l => <Box key={l.idLocal} sx={{ pl: 2, borderLeft: '2px solid', borderColor: 'divider' }}><Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}><Button href={`/sedes?locales=${s.idSede}&infraestructura=${l.idLocal}`} sx={{ textTransform: 'none', textAlign: 'left' }}>{l.datos.nombre} ({l.datos.direccion})</Button><Chip size="small" label={l.activo ? 'Activo' : 'Inactivo'} color={l.activo ? 'success' : 'default'} /></Stack></Box>) : <Typography color="text.secondary">Sin locales registrados.</Typography> : <Typography color="text.secondary">Locales sin confirmar.</Typography>}
+          </Stack></AccordionDetails></Accordion>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
             <Button size="small" variant="contained" href={`/sedes?locales=${s.idSede}`}>Administrar locales</Button>
             <Button size="small" variant="outlined" disabled={ocupado || editor !== null || !catalogos.isSuccess} onClick={() => abrir(s)}>Editar</Button>
             <Button size="small" disabled={ocupado || editor !== null || s.principal || !s.activo} onClick={() => accion(s, 'principal')}>Designar principal</Button>
-            <Button size="small" color={s.activo ? 'warning' : 'primary'} disabled={ocupado || editor !== null || s.principal || (s.activo && (activos === null || activos > 0))} onClick={() => accion(s, 'estado')}>{s.activo ? 'Desactivar' : 'Activar'}</Button>
-            <Button size="small" color="error" disabled={ocupado || editor !== null || porEliminar !== null || s.activo || s.principal || total === null || total > 0} onClick={() => { baja.reset(); setMensaje(''); setPorEliminar(s) }}>Eliminar</Button>
+            <Button size="small" color={s.activo ? 'warning' : 'primary'} disabled={ocupado || editor !== null} onClick={() => { if (s.principal || (s.activo && (activos === null || activos > 0))) { setAviso(s.principal ? 'Designa otra sede principal primero.' : activos === null ? 'No se han podido confirmar los locales. Actualiza el listado.' : `No se puede desactivar ${s.datos.nombre}: tiene ${numero(activos)} locales activos.`); return } accion(s, 'estado') }}>{s.activo ? 'Desactivar' : 'Activar'}</Button>
+            <Button size="small" color="error" disabled={ocupado || editor !== null || porEliminar !== null} onClick={() => { if (s.activo || s.principal || total === null || total > 0) { setAviso(total === null ? 'No se han podido confirmar los locales. Actualiza el listado.' : total > 0 ? `No se puede eliminar ${s.datos.nombre}: tiene ${numero(total)} locales vigentes.` : 'Desactiva la sede y retira su condición de principal primero.'); return } baja.reset(); setMensaje(''); setPorEliminar(s) }}>Eliminar</Button>
           </Stack>
           {activos !== null && activos > 0 && <Typography variant="caption" color="text.secondary">Desactiva primero los locales activos de esta sede.</Typography>}
           {total !== null && total > 0 && <Typography variant="caption" color="text.secondary">Para eliminar la sede, elimina antes sus locales vigentes.</Typography>}
@@ -148,9 +156,15 @@ function DirectorioSedes() {
 }
 
 export default function SedesPage() {
-  const valor = new URLSearchParams(window.location.search).get('locales')
-  if (valor === null) return <DirectorioSedes />
-  const idSede = Number(valor)
-  if (!/^[1-9][0-9]*$/.test(valor) || !Number.isSafeInteger(idSede)) return <Alert severity="warning" action={<Button href="/sedes">Volver a sedes</Button>}>Identificador de sede no válido.</Alert>
-  return <LocalesPage idSede={idSede} />
+  const p = new URLSearchParams(window.location.search)
+  const valor = p.get('locales'), local = p.get('infraestructura')
+  const idSede = valor === null ? undefined : Number(valor)
+  const idLocal = local === null ? undefined : Number(local)
+  const valido = (v: string | null, n: number | undefined) => v === null || (/^[1-9][0-9]*$/.test(v) && Number.isSafeInteger(n))
+  if (!valido(valor, idSede) || !valido(local, idLocal)) return <Alert severity="warning" action={<Button href="/sedes">Volver a sedes</Button>}>Identificador no válido.</Alert>
+  const vista: VistaDirectorio = p.get('tiposAmbiente') === '1' ? 'tipos' : local !== null || p.get('vista') === 'edificios' ? 'edificios' : valor !== null || p.get('vista') === 'locales' ? 'locales' : 'sedes'
+  return <Stack spacing={2}>
+    <NavegacionInfra vista={vista} idSede={idSede} idLocal={idLocal} />
+    {vista === 'sedes' ? <DirectorioSedes /> : vista === 'tipos' ? <TiposAmbientePage /> : idSede === undefined ? <Alert severity="info">Selecciona una sede para continuar.</Alert> : vista === 'edificios' && idLocal === undefined ? <Alert severity="info">Selecciona un local para consultar sus edificios y ambientes.</Alert> : <LocalesPage key={`${idSede}/${idLocal ?? ''}`} idSede={idSede} />}
+  </Stack>
 }
