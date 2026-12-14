@@ -27,7 +27,7 @@ export default function NavegacionInfra({ vista, idSede, idLocal }: { vista: Vis
       <Typography color="text.secondary">/</Typography>
       <Button size="small" variant={vista === 'locales' ? 'contained' : 'text'} href={rutaDirectorio('locales', idSede)}>Locales</Button>
       <Typography color="text.secondary">/</Typography>
-      <Button size="small" variant={vista === 'edificios' ? 'contained' : 'text'} href={rutaDirectorio('edificios', idSede, idLocal)}>Ambientes e infraestructura</Button>
+      <Button size="small" variant={vista === 'edificios' ? 'contained' : 'text'} href={rutaDirectorio('edificios', idSede, idLocal)}>Ambientes</Button>
       <Button size="small" variant={vista === 'tipos' ? 'contained' : 'text'} href={rutaDirectorio('tipos', idSede, idLocal)}>Tipos de ambiente</Button>
     </Stack>
     {(vista === 'locales' || vista === 'edificios') && <>
