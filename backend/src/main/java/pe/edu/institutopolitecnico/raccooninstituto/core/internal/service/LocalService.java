@@ -103,15 +103,20 @@ public class LocalService {
         if (actual.activo() == activo) return actual;
         if (!activo && jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM core.tb_edificio WHERE id_local = :id
-                    AND activo AND fecha_eliminacion IS NULL)
+                    AND NOT es_automatico AND activo AND fecha_eliminacion IS NULL)
                 """).param("id", id).query(Boolean.class).single()) {
             throw conflicto("Desactive primero los edificios activos del local");
+        }
+        if (!activo) {
+            UbicacionAutomatica.verificarDependencias(jdbc, id, false);
+            UbicacionAutomatica.cambiarEstado(jdbc, id, actor, false);
         }
         jdbc.sql("""
                 UPDATE core.tb_local SET activo = :activo, actualizado_por = :actor,
                     fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
                 WHERE id_sede = :sede AND id_local = :id AND fecha_eliminacion IS NULL
                 """).param("sede", sede).param("id", id).param("activo", activo).param("actor", actor).update();
+        if (activo) UbicacionAutomatica.cambiarEstado(jdbc, id, actor, true);
         return buscar(sede, id);
     }
 
@@ -122,10 +127,11 @@ public class LocalService {
         if (buscar(sede, id).activo()) throw conflicto("Desactive primero el local");
         if (jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM core.tb_edificio WHERE id_local = :id
-                    AND fecha_eliminacion IS NULL)
+                    AND NOT es_automatico AND fecha_eliminacion IS NULL)
                 """).param("id", id).query(Boolean.class).single()) {
             throw conflicto("Elimine primero los edificios vigentes del local");
         }
+        UbicacionAutomatica.eliminar(jdbc, id, actor);
         int filas = jdbc.sql("""
                 UPDATE core.tb_local SET fecha_eliminacion = GREATEST(fecha_actualizacion, statement_timestamp()),
                     eliminado_por = :actor, actualizado_por = :actor,

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.AmbienteResponse;
+import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.AmbienteLocalResponse;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
 
 @Service
@@ -115,6 +116,99 @@ public class AmbienteService {
                 """).param("actor", actor).param("nivel", nivel).param("id", id).update();
         if (filas != 1) throw conflicto("El ambiente cambio de estado");
     }
+    private static final String SELECT_LOCAL = """
+            SELECT a.*, e.id_edificio, e.nombre AS nombre_edificio, n.nombre AS nombre_nivel,
+                n.es_automatico, t.nombre AS nombre_tipo
+            FROM core.tb_ambiente a JOIN core.tb_nivel n ON n.id_nivel = a.id_nivel
+            JOIN core.tb_edificio e ON e.id_edificio = n.id_edificio
+            JOIN core.tb_local l ON l.id_local = e.id_local
+            JOIN core.tb_sede s ON s.id_sede = l.id_sede
+            JOIN core.tb_tipo_ambiente t ON t.id_tipo_ambiente = a.id_tipo_ambiente
+            WHERE s.id_institucion = 1 AND s.id_sede = :sede AND l.id_local = :local
+                AND s.fecha_eliminacion IS NULL AND l.fecha_eliminacion IS NULL
+                AND e.fecha_eliminacion IS NULL AND n.fecha_eliminacion IS NULL
+                AND a.fecha_eliminacion IS NULL AND t.fecha_eliminacion IS NULL
+            """;
+
+    @Transactional(readOnly = true)
+    public List<AmbienteLocalResponse> listarLocal(long sede, long local, OidcUser usuario) {
+        administrador(usuario);
+        estadoLocal(sede, local);
+        return jdbc.sql(SELECT_LOCAL + " ORDER BY a.nombre, a.id_ambiente")
+                .param("sede", sede).param("local", local).query(AmbienteService::mapearLocal).list();
+    }
+    @Transactional(readOnly = true)
+    public AmbienteLocalResponse consultarLocal(long sede, long local, long id, OidcUser usuario) {
+        administrador(usuario);
+        return buscarLocal(sede, local, id);
+    }
+    @Transactional
+    public AmbienteLocalResponse crearLocal(long sede, long local, Long nivel, Long tipo,
+            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+        long actor = administrador(usuario);
+        Datos d = datos(tipo, nombre, descripcion, aforo, capacidad);
+        bloquearInstitucion();
+        if (!estadoLocal(sede, local)) throw conflicto("Active primero la sede y el local");
+        if (!buscarTipo(d.tipo()).activo()) throw conflicto("El tipo de ambiente debe estar activo");
+        var ruta = nivel == null ? UbicacionAutomatica.resolver(jdbc, local, actor) : nivelExplicito(local, nivel);
+        // La transaccion externa ya esta activa; se reutilizan las reglas y el alta existente.
+        var a = crear(sede, local, ruta.edificio(), ruta.nivel(), tipo, nombre, descripcion, aforo, capacidad, usuario);
+        return buscarLocal(sede, local, a.idAmbiente());
+    }
+    @Transactional
+    public AmbienteLocalResponse actualizarLocal(long sede, long local, long id, Long nivel, Long tipo,
+            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+        administrador(usuario);
+        bloquearInstitucion();
+        var actual = buscarLocal(sede, local, id);
+        if (nivel != null && nivel.longValue() != actual.ambiente().idNivel())
+            throw conflicto("No se permite trasladar un ambiente a otro nivel");
+        actualizar(sede, local, actual.idEdificio(), actual.ambiente().idNivel(), id, tipo,
+                nombre, descripcion, aforo, capacidad, usuario);
+        return buscarLocal(sede, local, id);
+    }
+    @Transactional
+    public AmbienteLocalResponse cambiarEstadoLocal(long sede, long local, long id, String estado, OidcUser usuario) {
+        administrador(usuario);
+        bloquearInstitucion();
+        var actual = buscarLocal(sede, local, id);
+        cambiarEstado(sede, local, actual.idEdificio(), actual.ambiente().idNivel(), id, estado, usuario);
+        return buscarLocal(sede, local, id);
+    }
+    @Transactional
+    public void eliminarLocal(long sede, long local, long id, OidcUser usuario) {
+        administrador(usuario);
+        bloquearInstitucion();
+        var actual = buscarLocal(sede, local, id);
+        eliminar(sede, local, actual.idEdificio(), actual.ambiente().idNivel(), id, usuario);
+    }
+    private AmbienteLocalResponse buscarLocal(long sede, long local, long id) {
+        return jdbc.sql(SELECT_LOCAL + " AND a.id_ambiente = :id")
+                .param("sede", sede).param("local", local).param("id", id).query(AmbienteService::mapearLocal)
+                .optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ambiente no encontrado en el local"));
+    }
+    private boolean estadoLocal(long sede, long local) {
+        return jdbc.sql("""
+                SELECT s.activo AND l.activo FROM core.tb_local l JOIN core.tb_sede s ON s.id_sede = l.id_sede
+                WHERE s.id_institucion = 1 AND s.id_sede = :sede AND l.id_local = :local
+                    AND s.fecha_eliminacion IS NULL AND l.fecha_eliminacion IS NULL
+                """).param("sede", sede).param("local", local).query(Boolean.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Local no encontrado"));
+    }
+    private UbicacionAutomatica.Ruta nivelExplicito(long local, long nivel) {
+        return jdbc.sql("""
+                SELECT e.id_edificio, n.id_nivel FROM core.tb_nivel n JOIN core.tb_edificio e ON e.id_edificio = n.id_edificio
+                WHERE e.id_local = :local AND n.id_nivel = :nivel AND NOT n.es_automatico
+                    AND e.fecha_eliminacion IS NULL AND n.fecha_eliminacion IS NULL
+                """).param("local", local).param("nivel", nivel).query((rs, f) ->
+                new UbicacionAutomatica.Ruta(rs.getLong("id_edificio"), rs.getLong("id_nivel"))).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nivel explicito no encontrado en el local"));
+    }
+    private static AmbienteLocalResponse mapearLocal(ResultSet rs, int fila) throws SQLException {
+        return new AmbienteLocalResponse(mapear(rs, fila), rs.getLong("id_edificio"), rs.getString("nombre_edificio"),
+                rs.getString("nombre_nivel"), rs.getBoolean("es_automatico"), rs.getString("nombre_tipo"));
+    }
+
     private boolean estadoPadre(long sede, long local, long edificio, long nivel) {
         return jdbc.sql("""
                 SELECT s.activo AND l.activo AND e.activo AND n.activo FROM core.tb_nivel n

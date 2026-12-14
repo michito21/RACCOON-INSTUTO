@@ -49,6 +49,9 @@ public class NivelService {
         int posicion = validar(() -> ReglasInfraestructura.orden(orden));
         bloquearInstitucion();
         if (!estadoPadre(sede, local, edificio)) throw conflicto("Active primero la jerarquia superior");
+        if (jdbc.sql("SELECT es_automatico FROM core.tb_edificio WHERE id_edificio = :id")
+                .param("id", edificio).query(Boolean.class).single())
+            throw conflicto("No se pueden agregar niveles a la ubicacion automatica");
         var codigos = jdbc.sql("SELECT codigo FROM core.tb_nivel WHERE id_edificio = :padre")
                 .param("padre", edificio).query(String.class).list();
         final String codigo;
@@ -72,7 +75,7 @@ public class NivelService {
         int posicion = validar(() -> ReglasInfraestructura.orden(orden));
         bloquearInstitucion();
         estadoPadre(sede, local, edificio);
-        buscar(edificio, id);
+        exigirManual(buscar(edificio, id));
         jdbc.sql("""
                 UPDATE core.tb_nivel SET nombre = :nombre, descripcion = :descripcion, orden = :orden,
                     actualizado_por = :actor, fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
@@ -88,6 +91,7 @@ public class NivelService {
         bloquearInstitucion();
         boolean padreActivo = estadoPadre(sede, local, edificio);
         var actual = buscar(edificio, id);
+        exigirManual(actual);
         if (activo && !padreActivo) throw conflicto("Active primero la jerarquia superior");
         if (actual.activo() == activo) return actual;
         if (!activo && jdbc.sql("""
@@ -108,7 +112,9 @@ public class NivelService {
         long actor = administrador(usuario);
         bloquearInstitucion();
         estadoPadre(sede, local, edificio);
-        if (buscar(edificio, id).activo()) throw conflicto("Desactive primero el registro");
+        var actual = buscar(edificio, id);
+        exigirManual(actual);
+        if (actual.activo()) throw conflicto("Desactive primero el registro");
         if (jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM core.tb_ambiente WHERE id_nivel = :id AND fecha_eliminacion IS NULL)
                 """).param("id", id).query(Boolean.class).single())
@@ -138,6 +144,9 @@ public class NivelService {
                 .query(NivelService::mapear).optional().orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Nivel no encontrado"));
     }
+    private static void exigirManual(NivelResponse registro) {
+        if (registro.esAutomatico()) throw conflicto("La ubicacion automatica es gestionada por el sistema");
+    }
     private long administrador(OidcUser usuario) {
         return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
@@ -157,6 +166,6 @@ public class NivelService {
         return new NivelResponse(rs.getLong("id_nivel"), rs.getLong("id_edificio"), rs.getString("codigo"),
                 rs.getString("nombre"), rs.getString("descripcion"), rs.getInt("orden"), rs.getBoolean("activo"),
                 rs.getObject("fecha_creacion", OffsetDateTime.class), rs.getObject("fecha_actualizacion", OffsetDateTime.class),
-                rs.getLong("creado_por"), rs.getLong("actualizado_por"));
+                rs.getLong("creado_por"), rs.getLong("actualizado_por"), rs.getBoolean("es_automatico"));
     }
 }

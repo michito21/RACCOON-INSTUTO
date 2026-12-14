@@ -315,6 +315,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes/{id}")
                         .access(administrador)
 
+                        // Ambientes por local: misma autorizacion que la jerarquia explicita.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 

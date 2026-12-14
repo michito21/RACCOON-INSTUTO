@@ -70,7 +70,7 @@ public class EdificioService {
         String d = validar(() -> ReglasInfraestructura.descripcion(descripcion));
         bloquearInstitucion();
         estadoPadre(sede, local);
-        buscar(local, id);
+        exigirManual(buscar(local, id));
         jdbc.sql("""
                 UPDATE core.tb_edificio SET nombre = :nombre, descripcion = :descripcion,
                     actualizado_por = :actor, fecha_actualizacion = GREATEST(fecha_actualizacion, clock_timestamp())
@@ -86,6 +86,7 @@ public class EdificioService {
         bloquearInstitucion();
         boolean padreActivo = estadoPadre(sede, local);
         var actual = buscar(local, id);
+        exigirManual(actual);
         if (activo && !padreActivo) throw conflicto("Active primero la jerarquia superior");
         if (actual.activo() == activo) return actual;
         if (!activo && jdbc.sql("""
@@ -106,7 +107,9 @@ public class EdificioService {
         long actor = administrador(usuario);
         bloquearInstitucion();
         estadoPadre(sede, local);
-        if (buscar(local, id).activo()) throw conflicto("Desactive primero el registro");
+        var actual = buscar(local, id);
+        exigirManual(actual);
+        if (actual.activo()) throw conflicto("Desactive primero el registro");
         if (jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM core.tb_nivel WHERE id_edificio = :id AND fecha_eliminacion IS NULL)
                 """).param("id", id).query(Boolean.class).single())
@@ -134,6 +137,9 @@ public class EdificioService {
                 .query(EdificioService::mapear).optional().orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Edificio no encontrado"));
     }
+    private static void exigirManual(EdificioResponse registro) {
+        if (registro.esAutomatico()) throw conflicto("La ubicacion automatica es gestionada por el sistema");
+    }
     private long administrador(OidcUser usuario) {
         return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
@@ -153,6 +159,6 @@ public class EdificioService {
         return new EdificioResponse(rs.getLong("id_edificio"), rs.getLong("id_local"), rs.getString("codigo"),
                 rs.getString("nombre"), rs.getString("descripcion"), rs.getBoolean("activo"),
                 rs.getObject("fecha_creacion", OffsetDateTime.class), rs.getObject("fecha_actualizacion", OffsetDateTime.class),
-                rs.getLong("creado_por"), rs.getLong("actualizado_por"));
+                rs.getLong("creado_por"), rs.getLong("actualizado_por"), rs.getBoolean("es_automatico"));
     }
 }
