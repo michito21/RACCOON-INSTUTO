@@ -9,6 +9,8 @@ import SedesPage from './features/core/pages/SedesPage'
 import DashboardPage from './features/core/pages/DashboardPage'
 import InstitucionPage from './features/core/pages/InstitucionPage'
 import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
+import CatalogosPage, { TiposAmbienteCatalogoPage } from './features/core/pages/CatalogosPage'
+import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE, resolverRutaCatalogos } from './shared/navigation/rutasCatalogos'
 import AparienciaPage from './features/core/pages/AparienciaPage'
 import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
 import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
@@ -85,10 +87,12 @@ export default function App() {
     )
   }
 
-  const ruta = window.location.pathname.replace(/\/+$/, '') || '/'
+  const ruta = resolverRutaCatalogos(window.location.pathname, window.location.search)
   const claveMenu = clavePreferenciasMenu(usuario.emisor, usuario.sujeto)
   const pagina = ruta === '/institucion' ? <InstitucionPage />
     : ruta === '/configuracion' ? <ConfiguracionPage />
+    : ruta === RUTA_CATALOGOS ? <CatalogosPage />
+    : ruta === RUTA_TIPOS_AMBIENTE ? <TiposAmbienteCatalogoPage />
     : ruta === '/configuracion/apariencia' ? <AparienciaPage />
     : ruta === '/configuracion/microsoft365' ? <Microsoft365Page />
     : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />

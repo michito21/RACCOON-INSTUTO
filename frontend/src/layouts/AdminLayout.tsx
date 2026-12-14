@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMenuOculto } from '../shared/navigation/preferenciasMenu'
+import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE } from '../shared/navigation/rutasCatalogos'
 import { alpha } from '@mui/material/styles'
 import { colorTexto, useTemaInstitucional } from '../shared/theme/temaInstitucionalContext'
 import { recursoVisualUrl } from '../features/core/api/aparienciaApi'
@@ -49,6 +50,23 @@ function IdentidadInstitucional({ url, nombre, fondo }: { url?: string; nombre: 
   </Box>
 }
 
+// Preferencias visuales por usuario y sesion, independientes de autorizacion.
+function useSubmenu(clave: string, inicial: boolean) {
+  const [abierto, setAbierto] = useState(() => {
+    try {
+      const guardado = sessionStorage.getItem(clave)
+      return guardado === null ? inicial : guardado === '1'
+    } catch { return inicial }
+  })
+  function alternar() {
+    const siguiente = !abierto
+    setAbierto(siguiente)
+    try { sessionStorage.setItem(clave, siguiente ? '1' : '0') }
+    catch { /* La navegacion sigue disponible sin almacenamiento. */ }
+  }
+  return { abierto, alternar }
+}
+
 interface AdminLayoutProps {
   children: ReactNode
   ruta: string
@@ -70,6 +88,8 @@ export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutPr
     try { sessionStorage.setItem(claveSubmenuSedes, abierto ? '1' : '0') }
     catch { /* La navegacion sigue disponible sin almacenamiento. */ }
   }
+  const configuracion = useSubmenu(`${claveMenu}:submenu-configuracion`, ruta === '/configuracion' || ruta.startsWith('/configuracion/'))
+  const catalogos = useSubmenu(`${claveMenu}:submenu-catalogos`, ruta === RUTA_CATALOGOS || ruta === RUTA_TIPOS_AMBIENTE)
   const ocultos = useMenuOculto(claveMenu)
   const modulosVisibles = moduleItems.filter(item => !ocultos.includes(item.id))
   const { apariencia, recursos } = useTemaInstitucional()
@@ -108,9 +128,33 @@ export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutPr
             '&:hover': { backgroundColor: alpha(texto, 0.08) },
             '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: seleccionado, color: textoSeleccionado, outline: `1px solid ${texto}`, outlineOffset: '-1px' },
           }
+          if (path === '/configuracion') {
+            const opciones = [
+              { label: 'Apariencia', href: '/configuracion/apariencia' },
+              { label: 'Regionalización', href: '/configuracion/regionalizacion' },
+            ]
+            return <Box key={label}>
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <ListItemButton component="a" href={path} selected={ruta === path} aria-current={ruta === path ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0 }}>{contenido}</ListItemButton>
+                <IconButton size="small" aria-label={configuracion.abierto ? 'Ocultar submenús de Configuración' : 'Mostrar submenús de Configuración'} aria-expanded={configuracion.abierto} onClick={configuracion.alternar} sx={{ color: 'inherit', mr: 1 }}>
+                  <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{configuracion.abierto ? '▾' : '▸'}</Typography>
+                </IconButton>
+              </Box>
+              {configuracion.abierto && <>
+                {opciones.map(o => <ListItemButton key={o.href} component="a" href={o.href} selected={ruta === o.href} aria-current={ruta === o.href ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 5, py: 0.5 }}><ListItemText primary={o.label} /></ListItemButton>)}
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <ListItemButton component="a" href={RUTA_CATALOGOS} selected={ruta === RUTA_CATALOGOS} aria-current={ruta === RUTA_CATALOGOS ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0, pl: 5, py: 0.5 }}><ListItemText primary="Catálogos institucionales" /></ListItemButton>
+                  <IconButton size="small" aria-label={catalogos.abierto ? 'Ocultar submenús de Catálogos' : 'Mostrar submenús de Catálogos'} aria-expanded={catalogos.abierto} onClick={catalogos.alternar} sx={{ color: 'inherit', mr: 1 }}>
+                    <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{catalogos.abierto ? '▾' : '▸'}</Typography>
+                  </IconButton>
+                </Box>
+                {catalogos.abierto && <ListItemButton component="a" href={RUTA_TIPOS_AMBIENTE} selected={ruta === RUTA_TIPOS_AMBIENTE} aria-current={ruta === RUTA_TIPOS_AMBIENTE ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 7, py: 0.5 }}><ListItemText primary="Tipos de ambiente" /></ListItemButton>}
+              </>}
+            </Box>
+          }
           if (path === '/sedes') {
             const p = new URLSearchParams(window.location.search)
-            const vista = p.get('tiposAmbiente') === '1' ? 'tipos' : p.has('infraestructura') || p.get('vista') === 'edificios' ? 'edificios' : p.has('locales') || p.get('vista') === 'locales' ? 'locales' : 'sedes'
+            const vista = p.has('infraestructura') || p.get('vista') === 'edificios' ? 'edificios' : p.has('locales') || p.get('vista') === 'locales' ? 'locales' : 'sedes'
             const contexto = new URLSearchParams()
             if (activa === path && p.has('locales')) contexto.set('locales', p.get('locales') ?? '')
             const sedeQuery = contexto.toString() ? `${contexto.toString()}&` : ''
@@ -118,8 +162,7 @@ export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutPr
             const infraQuery = contexto.toString() ? `${contexto.toString()}&` : ''
             const opciones = [
               { id: 'locales', label: 'Locales', href: `/sedes?${sedeQuery}vista=locales` },
-              { id: 'edificios', label: 'Ambientes e infraestructura', href: `/sedes?${infraQuery}vista=edificios` },
-              { id: 'tipos', label: 'Tipos de ambiente', href: `/sedes?${infraQuery}tiposAmbiente=1` },
+              { id: 'edificios', label: 'Ambientes', href: `/sedes?${infraQuery}vista=edificios` },
             ]
             return <Box key={label}>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>

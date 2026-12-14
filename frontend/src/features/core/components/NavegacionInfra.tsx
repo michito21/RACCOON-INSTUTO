@@ -2,14 +2,15 @@ import { Alert, Box, Button, Card, CardContent, MenuItem, Stack, TextField, Typo
 import { useQuery } from '@tanstack/react-query'
 import { getSedes, SEDES_QUERY_KEY } from '../api/sedesApi'
 import { getLocales, localesKey } from '../api/localesApi'
+import { RUTA_TIPOS_AMBIENTE } from '../../../shared/navigation/rutasCatalogos'
 
 export type VistaDirectorio = 'sedes' | 'locales' | 'edificios' | 'tipos'
 export function rutaDirectorio(vista: VistaDirectorio, sede?: number, local?: number): string {
   if (vista === 'sedes') return '/sedes'
+  if (vista === 'tipos') return RUTA_TIPOS_AMBIENTE
   const p = new URLSearchParams()
   if (sede !== undefined) p.set('locales', String(sede))
-  if (vista === 'tipos') { p.set('tiposAmbiente', '1'); if (sede !== undefined && local !== undefined) p.set('infraestructura', String(local)) }
-  else if (vista === 'edificios' && sede !== undefined && local !== undefined) p.set('infraestructura', String(local))
+  if (vista === 'edificios' && sede !== undefined && local !== undefined) p.set('infraestructura', String(local))
   else p.set('vista', vista)
   return `/sedes?${p.toString()}`
 }
@@ -28,7 +29,6 @@ export default function NavegacionInfra({ vista, idSede, idLocal }: { vista: Vis
       <Button size="small" variant={vista === 'locales' ? 'contained' : 'text'} href={rutaDirectorio('locales', idSede)}>Locales</Button>
       <Typography color="text.secondary">/</Typography>
       <Button size="small" variant={vista === 'edificios' ? 'contained' : 'text'} href={rutaDirectorio('edificios', idSede, idLocal)}>Ambientes</Button>
-      <Button size="small" variant={vista === 'tipos' ? 'contained' : 'text'} href={rutaDirectorio('tipos', idSede, idLocal)}>Tipos de ambiente</Button>
     </Stack>
     {(vista === 'locales' || vista === 'edificios') && <>
       {sedes.isError && <Alert severity="error" action={<Button onClick={() => void sedes.refetch()}>Reintentar</Button>}>No se pudieron consultar las sedes.</Alert>}
