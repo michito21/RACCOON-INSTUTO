@@ -11,13 +11,7 @@ export const APARIENCIA_PREDETERMINADA: DatosApariencia = {
 }
 
 export function aparienciaInstitucional(datos?: DatosApariencia) {
-  // El servidor devuelve estos valores de fábrica incluso antes de personalizar el tema.
-  if (!datos || (datos.nombrePlataforma === 'RACCOON INSTITUTO' &&
-    datos.tituloNavegador === 'RACCOON | Instituto' && datos.colorPrincipal === '#1D4ED8' &&
-    datos.colorSecundario === '#06B6D4' && datos.colorMenuLateral === '#0F172A')) {
-    return APARIENCIA_PREDETERMINADA
-  }
-  return datos
+  return datos ?? APARIENCIA_PREDETERMINADA
 }
 
 export function colorTexto(hex: string): '#000000' | '#FFFFFF' {

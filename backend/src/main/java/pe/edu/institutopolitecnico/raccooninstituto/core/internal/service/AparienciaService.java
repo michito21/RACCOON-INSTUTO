@@ -16,8 +16,8 @@ import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.A
 @Service
 public class AparienciaService {
     private static final DatosApariencia PREDETERMINADA = new DatosApariencia(
-            "RACCOON INSTITUTO", "RACCOON | Instituto",
-            "#1D4ED8", "#06B6D4", "#0F172A");
+            "Instituto Politécnico", "RACCOON | Instituto",
+            "#0080FF", "#53E0A9", "#FFFFFF");
 
     private final JdbcClient jdbcClient;
     private final AutorizacionService autorizacionService;
