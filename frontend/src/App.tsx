@@ -4,10 +4,19 @@ import {
 import LogoutIcon from '@mui/icons-material/Logout'
 import AdminLayout from './layouts/AdminLayout'
 import TemaInstitucional from './shared/theme/TemaInstitucional'
+import RegionalizacionInstitucional, { AvisoRegional } from './shared/regionalizacion/RegionalizacionInstitucional'
+import SedesPage from './features/core/pages/SedesPage'
 import DashboardPage from './features/core/pages/DashboardPage'
 import InstitucionPage from './features/core/pages/InstitucionPage'
 import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
+import CatalogosPage, { TiposAmbienteCatalogoPage } from './features/core/pages/CatalogosPage'
+import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE, resolverRutaCatalogos } from './shared/navigation/rutasCatalogos'
 import AparienciaPage from './features/core/pages/AparienciaPage'
+import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
+import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
+import RegionalizacionPage from './features/core/pages/RegionalizacionPage'
+import PreferenciasMenuPage from './features/core/pages/PreferenciasMenuPage'
+import { clavePreferenciasMenu } from './shared/navigation/preferenciasMenu'
 import LoginPage from './features/seguridad/pages/LoginPage'
 import { useSesion } from './features/seguridad/hooks/useSesion'
 
@@ -78,29 +87,40 @@ export default function App() {
     )
   }
 
-  const ruta = window.location.pathname.replace(/\/+$/, '') || '/'
+  const ruta = resolverRutaCatalogos(window.location.pathname, window.location.search)
+  const claveMenu = clavePreferenciasMenu(usuario.emisor, usuario.sujeto)
   const pagina = ruta === '/institucion' ? <InstitucionPage />
     : ruta === '/configuracion' ? <ConfiguracionPage />
+    : ruta === RUTA_CATALOGOS ? <CatalogosPage />
+    : ruta === RUTA_TIPOS_AMBIENTE ? <TiposAmbienteCatalogoPage />
     : ruta === '/configuracion/apariencia' ? <AparienciaPage />
+    : ruta === '/configuracion/microsoft365' ? <Microsoft365Page />
+    : ruta === '/configuracion/identidad-acceso' ? <IdentidadAccesoPage />
+    : ruta === '/configuracion/regionalizacion' ? <RegionalizacionPage />
+    : ruta === '/configuracion/preferencias-menu' ? <PreferenciasMenuPage key={claveMenu} claveMenu={claveMenu} />
+    : ruta === '/sedes' ? <SedesPage />
     : <DashboardPage />
 
   return (
     <TemaInstitucional>
-      <AdminLayout ruta={ruta}>
-        <Stack spacing={2}>
-          <Box sx={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            flexWrap: 'wrap', gap: 2,
-          }}>
-            <Box>
-              <Typography variant="body2">Sesión iniciada</Typography>
-              <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
+      <RegionalizacionInstitucional key={claveMenu}>
+        <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu}>
+          <Stack spacing={2}>
+            <Box sx={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              flexWrap: 'wrap', gap: 2,
+            }}>
+              <Box>
+                <Typography variant="body2">Sesión iniciada</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
+              </Box>
+              {cerrarSesion}
             </Box>
-            {cerrarSesion}
-          </Box>
-          {pagina}
-        </Stack>
-      </AdminLayout>
+            <AvisoRegional />
+            {pagina}
+          </Stack>
+        </AdminLayout>
+      </RegionalizacionInstitucional>
     </TemaInstitucional>
   )
 }

@@ -222,6 +222,111 @@ public class SecurityConfig {
                                 "/api/v1/core/apariencia/recursos/{tipo}")
                         .access(administrador)
 
+                        // Consulta administrativa de Microsoft 365.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/microsoft365",
+                                "/api/v1/seguridad/microsoft365/diagnostico")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/seguridad/microsoft365/secreto")
+                        .access(administrador)
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/seguridad/microsoft365/configuracion-inicial")
+                        .access(administrador)
+
+                        // Identidad y acceso: solo consulta administrativa.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seguridad/identidad-acceso")
+                        .access(administrador)
+
+                        // Regionalizacion institucional: lectura y escritura administrativa.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/core/regionalizacion",
+                                "/api/v1/core/regionalizacion/catalogos")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/regionalizacion")
+                        .access(administrador)
+
+                        // Sedes institucionales: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes", "/api/v1/core/sedes/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{id}",
+                                "/api/v1/core/sedes/{id}/estado", "/api/v1/core/sedes/{id}/principal")
+                        .access(administrador)
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}")
+                        .access(administrador)
+
+                        // Locales fisicos: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{id}/locales",
+                                "/api/v1/core/sedes/{id}/locales/{localId}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{id}/locales")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{id}/locales/{localId}",
+                                "/api/v1/core/sedes/{id}/locales/{localId}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{id}/locales/{localId}")
+                        .access(administrador)
+
+                        // Tipos de ambiente: catalogo institucional administrativo.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/tipos-ambiente",
+                                "/api/v1/core/tipos-ambiente/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/tipos-ambiente")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/tipos-ambiente/{id}",
+                                "/api/v1/core/tipos-ambiente/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/tipos-ambiente/{id}")
+                        .access(administrador)
+
+                        // Edificios y niveles: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/edificios",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/edificios")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{id}")
+                        .access(administrador)
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{id}")
+                        .access(administrador)
+
+                        // Ambientes: operaciones administrativas explicitas.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/edificios/{edificio}/niveles/{nivel}/ambientes/{id}")
+                        .access(administrador)
+
+                        // Ambientes por local: misma autorizacion que la jerarquia explicita.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}",
+                                "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}/estado")
+                        .access(administrador)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/core/sedes/{sede}/locales/{local}/ambientes/{id}")
+                        .access(administrador)
+
                         // Denegar recursos no autorizados explicitamente.
                         .anyRequest().denyAll())
 

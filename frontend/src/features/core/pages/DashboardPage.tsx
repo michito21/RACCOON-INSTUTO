@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 
 import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
     Alert,
     Box,
     Button,
@@ -14,6 +18,7 @@ import {
 } from '@mui/material'
 
 import RefreshIcon from '@mui/icons-material/Refresh'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import SchoolIcon from '@mui/icons-material/School'
 import PeopleIcon from '@mui/icons-material/People'
 import BusinessIcon from '@mui/icons-material/Business'
@@ -29,6 +34,8 @@ import {
 
 import { getInstitucion, INSTITUCION_QUERY_KEY } from '../api/institucionApi'
 
+import { getSedes, SEDES_QUERY_KEY } from '../api/sedesApi'
+
 const indicators = [
     { label: 'Estudiantes', icon: SchoolIcon },
     { label: 'Docentes', icon: PeopleIcon },
@@ -37,6 +44,8 @@ const indicators = [
 ]
 
 export default function DashboardPage() {
+    const { fechaHora, numero } = useRegionalizacion()
+    const sedes = useQuery({ queryKey: SEDES_QUERY_KEY, queryFn: ({ signal }) => getSedes(signal), retry: false })
 
     const health = useQuery({
         queryKey: ['system', 'health'],
@@ -60,17 +69,26 @@ export default function DashboardPage() {
     })
 
     const actualizando =
-        health.isFetching || instalacion.isFetching || institucion.isFetching
+        health.isFetching || instalacion.isFetching || institucion.isFetching || sedes.isFetching
 
     const configurada =
         instalacion.isSuccess &&
         instalacion.data.configuracionInstitucionalCompleta
+
+    const estadoSistema = health.isError || instalacion.isError || institucion.isError
+        ? { etiqueta: 'Revisar', color: 'error' as const }
+        : health.isPending || instalacion.isPending || institucion.isPending
+            ? { etiqueta: 'Consultando…', color: 'default' as const }
+            : health.data?.status === 'UP' && configurada
+                ? { etiqueta: 'Operativo', color: 'success' as const }
+                : { etiqueta: 'Revisar', color: 'warning' as const }
 
     function refreshSystem() {
         void Promise.all([
             health.refetch(),
             instalacion.refetch(),
             institucion.refetch(),
+            sedes.refetch(),
         ])
     }
 
@@ -129,29 +147,37 @@ export default function DashboardPage() {
                                 variant="h4"
                                 sx={{ my: 1 }}
                             >
-                                —
+                                {label === 'Sedes' && sedes.isSuccess ? numero(sedes.data.filter(s => s.activo).length) : '—'}
                             </Typography>
 
                             <Typography
                                 variant="caption"
                                 color="text.secondary"
                             >
-                                Módulo pendiente
+                                {label === 'Sedes' ? (sedes.isError ? 'No disponible' : sedes.isPending ? 'Consultando…' : 'Sedes activas') : 'Módulo pendiente'}
                             </Typography>
 
+                            {label === 'Sedes' && <Box><Button component="a" href="/sedes" size="small">Administrar sedes</Button></Box>}
                         </CardContent>
                     </Card>
                 ))}
             </Box>
 
-            <Card>
-                <CardContent>
-                    <Stack spacing={2}>
-
-                        <Typography variant="h6">
+            <Accordion disableGutters defaultExpanded={false} sx={{ borderRadius: 2, '&:before': { display: 'none' } }}>
+                <AccordionSummary
+                    expandIcon={<ExpandMoreIcon />}
+                    id="estado-sistema-titulo"
+                    aria-controls="estado-sistema-detalle"
+                >
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', width: '100%', pr: 2 }}>
+                        <Typography variant="h6" sx={{ flexGrow: 1 }}>
                             Estado del sistema
                         </Typography>
-
+                        <Chip size="small" label={estadoSistema.etiqueta} color={estadoSistema.color} />
+                    </Stack>
+                </AccordionSummary>
+                <AccordionDetails>
+                    <Stack spacing={2}>
                         <Divider />
 
                         <Stack
@@ -300,17 +326,13 @@ export default function DashboardPage() {
                                 color="text.secondary"
                             >
                                 Última consulta institucional:{' '}
-                                {new Date(
-                                    instalacion.dataUpdatedAt,
-                                ).toLocaleString('es-PE', {
-                                    timeZone: 'America/Lima',
-                                })}
+                                {fechaHora(instalacion.dataUpdatedAt)}
                             </Typography>
                         )}
 
                     </Stack>
-                </CardContent>
-            </Card>
+                </AccordionDetails>
+            </Accordion>
 
             <Card>
                 <CardContent>

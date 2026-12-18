@@ -25,6 +25,8 @@ import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.Aparie
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.RecursoVisualService;
 
+import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.RegionalizacionService;
+
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude="
                 + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
@@ -88,5 +90,26 @@ class RaccoonInstitutoApplicationTests {
 
     @MockitoBean
     private RecursoVisualService recursoVisualService;
+
+    @MockitoBean
+    private RegionalizacionService regionalizacionService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.SedeService sedeService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.LocalService localService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.TipoAmbienteService tipoAmbienteService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.EdificioService edificioService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.NivelService nivelService;
+
+    @MockitoBean
+    private pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.AmbienteService ambienteService;
 
 }

@@ -7,14 +7,18 @@ import LanguageIcon from '@mui/icons-material/Language'
 import MailIcon from '@mui/icons-material/Mail'
 import AppsIcon from '@mui/icons-material/Apps'
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart'
+import { RUTA_CATALOGOS } from '../../../shared/navigation/rutasCatalogos'
 
 const opciones = [
   { nombre: 'Datos institucionales', descripcion: 'Razón social, RUC y contacto.', icon: BusinessIcon, ruta: '/institucion' },
+  { nombre: 'Sedes institucionales', descripcion: 'Directorio, sede principal y estados.', icon: BusinessIcon, ruta: '/sedes' },
   { nombre: 'Apariencia', descripcion: 'Logotipo, colores y nombre de la plataforma.', icon: PaletteIcon, ruta: '/configuracion/apariencia' },
-  { nombre: 'Microsoft 365', descripcion: 'Configuración de la integración institucional.', icon: CloudIcon, ruta: null },
-  { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: null },
-  { nombre: 'Regionalización', descripcion: 'Idioma, moneda y zona horaria.', icon: LanguageIcon, ruta: null },
+  { nombre: 'Microsoft 365', descripcion: 'Configuración de la integración institucional.', icon: CloudIcon, ruta: '/configuracion/microsoft365' },
+  { nombre: 'Identidad y acceso', descripcion: 'Proveedores de identidad y contingencia.', icon: SecurityIcon, ruta: '/configuracion/identidad-acceso' },
+  { nombre: 'Regionalización', descripcion: 'País, formatos, moneda y zona horaria.', icon: LanguageIcon, ruta: '/configuracion/regionalizacion' },
+  { nombre: 'Catálogos institucionales', descripcion: 'Clasificaciones y datos reutilizables por todas las sedes.', icon: AppsIcon, ruta: RUTA_CATALOGOS },
   { nombre: 'Correo y notificaciones', descripcion: 'Parámetros de notificaciones.', icon: MailIcon, ruta: null },
+  { nombre: 'Personalizar menú', descripcion: 'Elige los accesos visibles en este navegador.', icon: AppsIcon, ruta: '/configuracion/preferencias-menu' },
   { nombre: 'Módulos', descripcion: 'Funcionalidades habilitadas.', icon: AppsIcon, ruta: null },
   { nombre: 'Estado del sistema', descripcion: 'Consulta del estado actual de los servicios.', icon: MonitorHeartIcon, ruta: '/' },
 ]
