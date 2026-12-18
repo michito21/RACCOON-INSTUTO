@@ -104,18 +104,8 @@ export default function App() {
   return (
     <TemaInstitucional>
       <RegionalizacionInstitucional key={claveMenu}>
-        <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu}>
+        <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu} nombreUsuario={nombre} salida={cerrarSesion}>
           <Stack spacing={2}>
-            <Box sx={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              flexWrap: 'wrap', gap: 2,
-            }}>
-              <Box>
-                <Typography variant="body2">Sesión iniciada</Typography>
-                <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
-              </Box>
-              {cerrarSesion}
-            </Box>
             <AvisoRegional />
             {pagina}
           </Stack>

@@ -8,8 +8,6 @@ import {
     Alert,
     Box,
     Button,
-    Card,
-    CardContent,
     Chip,
     CircularProgress,
     Divider,
@@ -19,11 +17,6 @@ import {
 
 import RefreshIcon from '@mui/icons-material/Refresh'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import SchoolIcon from '@mui/icons-material/School'
-import PeopleIcon from '@mui/icons-material/People'
-import BusinessIcon from '@mui/icons-material/Business'
-import MenuBookIcon from '@mui/icons-material/MenuBook'
-
 import {
     getSystemHealth,
 } from '../../../shared/api/systemApi'
@@ -36,11 +29,11 @@ import { getInstitucion, INSTITUCION_QUERY_KEY } from '../api/institucionApi'
 
 import { getSedes, SEDES_QUERY_KEY } from '../api/sedesApi'
 
-const indicators = [
-    { label: 'Estudiantes', icon: SchoolIcon },
-    { label: 'Docentes', icon: PeopleIcon },
-    { label: 'Sedes', icon: BusinessIcon },
-    { label: 'Carreras', icon: MenuBookIcon },
+const accesos = [
+  { label: 'Institución', icon: 'bank', href: '/institucion' },
+  { label: 'Sedes', icon: 'geolocation', href: '/sedes' },
+  { label: 'Microsoft 365', icon: 'cloud', href: '/configuracion/microsoft365' },
+  { label: 'Seguridad', icon: 'shield-tick', href: '/configuracion/identidad-acceso' },
 ]
 
 export default function DashboardPage() {
@@ -95,74 +88,40 @@ export default function DashboardPage() {
     return (
         <Stack spacing={3}>
 
-            <Box>
-                <Typography
-                    variant="overline"
-                    color="text.secondary"
-                >
-                    ADMINISTRACIÓN / INICIO
-                </Typography>
-
-                <Typography variant="h4">
-                    Panel principal
-                </Typography>
-
-                <Typography
-                    color="text.secondary"
-                    sx={{ mt: 1 }}
-                >
-                    Bienvenido a {institucion.data?.nombreComercial || 'RACCOON_INSTITUTO'}
-                </Typography>
-            </Box>
-
-            <Alert severity="info">
-                Entorno de desarrollo. Autenticación y autorización administrativa habilitadas.
-                Los módulos operativos aún están pendientes.
-            </Alert>
-
-            <Box
-                sx={{
-                    display: 'grid',
-
-                    gridTemplateColumns: {
-                        xs: '1fr',
-                        sm: 'repeat(2, 1fr)',
-                        lg: 'repeat(4, 1fr)',
-                    },
-
-                    gap: 2,
-                }}
-            >
-                {indicators.map(({ label, icon: Icon }) => (
-                    <Card key={label}>
-                        <CardContent>
-
-                            <Icon color="primary" fontSize="large" />
-
-                            <Typography color="text.secondary">
-                                {label}
-                            </Typography>
-
-                            <Typography
-                                variant="h4"
-                                sx={{ my: 1 }}
-                            >
-                                {label === 'Sedes' && sedes.isSuccess ? numero(sedes.data.filter(s => s.activo).length) : '—'}
-                            </Typography>
-
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                            >
-                                {label === 'Sedes' ? (sedes.isError ? 'No disponible' : sedes.isPending ? 'Consultando…' : 'Sedes activas') : 'Módulo pendiente'}
-                            </Typography>
-
-                            {label === 'Sedes' && <Box><Button component="a" href="/sedes" size="small">Administrar sedes</Button></Box>}
-                        </CardContent>
-                    </Card>
-                ))}
-            </Box>
-
+            <section className="ip-hero">
+              <div className="ip-tag"><i className="ki-outline ki-element-11" /> Administración</div>
+              <h1>Panel principal</h1>
+              <p>{institucion.data?.nombreComercial || 'Instituto Politécnico'}</p>
+              <a href="/institucion" className="kt-btn ip-primary">Administrar institución <i className="ki-outline ki-arrow-right" /></a>
+            </section>
+            <section className="ip-section">
+              <h2>Accesos rápidos</h2>
+              <div className="ip-links">
+                {accesos.map(item => <a key={item.href} href={item.href} className="kt-card ip-link">
+                  <i className={'ki-outline ki-' + item.icon} />
+                  {item.label}
+                  <i className="ki-outline ki-arrow-up-right" />
+                </a>)}
+              </div>
+            </section>
+            <section className="kt-card ip-sites">
+              <div className="kt-card-header">
+                <h2>Sedes {sedes.isSuccess && <small>{numero(sedes.data.filter(s => s.activo).length)} activas</small>}</h2>
+                <a href="/sedes">Administrar sedes <i className="ki-outline ki-arrow-right" /></a>
+              </div>
+              {sedes.isPending ? <Box sx={{ p: 3 }}><CircularProgress size={20} /></Box>
+                : sedes.isError ? <Alert severity="error">No se pudo cargar el listado de sedes.</Alert>
+                : !sedes.data.length ? <Box sx={{ p: 3 }}>Sin sedes registradas.</Box>
+                : <div className="ip-scroll"><table className="kt-table">
+                  <thead><tr><th>Sede</th><th>Localidad</th><th>Estado</th><th>Locales</th></tr></thead>
+                  <tbody>{sedes.data.slice(0, 5).map(s => <tr key={s.idSede}>
+                    <td><i className="ki-outline ki-bank" /> {s.datos.nombre}</td>
+                    <td>{s.datos.localidad || '—'}</td>
+                    <td><span className={s.activo ? 'ip-active' : ''}>{s.activo ? 'Activa' : 'Inactiva'}</span></td>
+                    <td><a href={'/sedes?locales=' + s.idSede}>Ver locales <i className="ki-outline ki-right" /></a></td>
+                  </tr>)}</tbody>
+                </table></div>}
+            </section>
             <Accordion disableGutters defaultExpanded={false} sx={{ borderRadius: 2, '&:before': { display: 'none' } }}>
                 <AccordionSummary
                     expandIcon={<ExpandMoreIcon />}
@@ -333,52 +292,6 @@ export default function DashboardPage() {
                     </Stack>
                 </AccordionDetails>
             </Accordion>
-
-            <Card>
-                <CardContent>
-                    <Stack spacing={2}>
-
-                        <Typography variant="h6">
-                            Configuración inicial
-                        </Typography>
-
-                        {instalacion.isPending ? (
-                            <Typography color="text.secondary">
-                                Consultando estado de instalación...
-                            </Typography>
-                        ) : instalacion.isError ? (
-                            <Alert severity="warning">
-                                No es posible determinar el estado
-                                actual de la institución.
-                            </Alert>
-                        ) : configurada ? (
-                            <Alert severity="success">
-                                La configuración institucional
-                                ha sido completada.
-                            </Alert>
-                        ) : (
-                            <Alert severity="warning">
-                                La institución todavía no ha sido
-                                configurada.
-                            </Alert>
-                        )}
-
-                        <Typography color="text.secondary">
-                            Registra o actualiza los datos generales de la institución
-                            desde el módulo institucional.
-                        </Typography>
-
-                        <Box>
-                            <Button component="a" href="/institucion" variant="outlined" disabled={!instalacion.isSuccess}>
-                                {configurada
-                                    ? 'Administrar institución'
-                                    : 'Configurar institución'}
-                            </Button>
-                        </Box>
-
-                    </Stack>
-                </CardContent>
-            </Card>
 
         </Stack>
     )

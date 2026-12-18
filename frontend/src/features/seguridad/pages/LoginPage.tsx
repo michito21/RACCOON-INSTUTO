@@ -10,7 +10,7 @@ import {
   APARIENCIA_PUBLICA_QUERY_KEY, getAparienciaPublica, recursoPublicoUrl,
 } from '../../core/api/aparienciaPublicaApi'
 import {
-  APARIENCIA_PREDETERMINADA, colorTexto,
+  aparienciaInstitucional, colorTexto,
 } from '../../../shared/theme/temaInstitucionalContext'
 import { useIdentidadNavegador } from '../../../shared/theme/useIdentidadNavegador'
 
@@ -50,11 +50,11 @@ export default function LoginPage() {
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
-  const apariencia = consulta.data?.apariencia ?? APARIENCIA_PREDETERMINADA
+  const apariencia = aparienciaInstitucional(consulta.data?.apariencia)
   const recursos = consulta.data?.recursos ?? []
   const logotipo = recursos.find(r => r.tipo === 'LOGOTIPO') ?? recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
   const favicon = recursos.find(r => r.tipo === 'FAVICON')
-  const logoUrl = logotipo ? recursoPublicoUrl(logotipo) : undefined
+  const logoUrl = logotipo ? recursoPublicoUrl(logotipo) : '/logo-ip-blue.png'
   useIdentidadNavegador(apariencia.tituloNavegador, favicon ? recursoPublicoUrl(favicon) : undefined)
 
   const { colorPrincipal, colorSecundario, colorMenuLateral, nombrePlataforma } = apariencia
@@ -76,7 +76,7 @@ export default function LoginPage() {
     <ThemeProvider theme={tema}>
       <Box sx={{
         minHeight: '100vh', display: 'grid', placeItems: 'center',
-        bgcolor: colorMenuLateral, p: 3,
+        bgcolor: colorMenuLateral === '#FFFFFF' ? '#004D82' : colorMenuLateral, p: 3,
       }}>
         <Card sx={{ width: '100%', maxWidth: 440 }}>
           <CardContent sx={{ p: { xs: 3, sm: 4 } }}>

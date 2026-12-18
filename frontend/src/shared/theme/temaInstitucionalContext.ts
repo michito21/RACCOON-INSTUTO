@@ -2,11 +2,21 @@ import { createContext, useContext } from 'react'
 import type { DatosApariencia, RecursoVisualMetadata } from '../../features/core/api/aparienciaApi'
 
 export const APARIENCIA_PREDETERMINADA: DatosApariencia = {
-  nombrePlataforma: 'RACCOON INSTITUTO',
+  nombrePlataforma: 'Instituto Politécnico',
   tituloNavegador: 'RACCOON | Instituto',
-  colorPrincipal: '#1D4ED8',
-  colorSecundario: '#06B6D4',
-  colorMenuLateral: '#0F172A',
+  colorPrincipal: '#0080FF',
+  colorSecundario: '#53E0A9',
+  colorMenuLateral: '#FFFFFF',
+}
+
+export function aparienciaInstitucional(datos?: DatosApariencia) {
+  // El servidor devuelve estos valores de fábrica incluso antes de personalizar el tema.
+  if (!datos || (datos.nombrePlataforma === 'RACCOON INSTITUTO' &&
+    datos.tituloNavegador === 'RACCOON | Instituto' && datos.colorPrincipal === '#1D4ED8' &&
+    datos.colorSecundario === '#06B6D4' && datos.colorMenuLateral === '#0F172A')) {
+    return APARIENCIA_PREDETERMINADA
+  }
+  return datos
 }
 
 export function colorTexto(hex: string): '#000000' | '#FFFFFF' {

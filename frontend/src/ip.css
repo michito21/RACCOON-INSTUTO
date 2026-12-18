@@ -1,0 +1,63 @@
+:root {
+  --ip-blue: #0080FF;
+  --ip-green: #53E0A9;
+  --ip-orange: #FF481D;
+  --ip-blue-dark: #004D82;
+  --background: #FFFFFF;
+  --foreground: #111827;
+}
+.ip-top,.ip-account,.ip-section .ip-link,.ip-tag,.ip-sites h2,.ip-sites a { display:flex; align-items:center; gap:12px }
+.ip-top { width:100%; justify-content:space-between; font-size:18px }
+.ip-top strong span { font-weight:400; font-size:15px; margin-left:8px }
+.ip-account { font-size:14px; font-weight:500 }
+.ip-account b { display:grid; place-items:center; border-radius:50%; width:34px; height:34px; background:#d6fff0; color:#004D82 }
+.ip-account button { color:white; border-color:#ffffff70; border-radius:8px; margin-left:8px }
+.ip-hero {
+  padding: 32px 36px; border-radius:16px; color:white;
+  background: linear-gradient(100deg,#003f76 6%,#004d82 34%,rgba(0,77,130,.68) 48%,transparent 80%),
+    url('/lima.jpg') right 47% / 68% auto no-repeat, var(--ip-blue-dark);
+}
+.ip-tag { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1.7px; gap:8px }
+.ip-tag i { font-size:16px; color:var(--ip-green) }
+.ip-hero h1 { font-size:36px; letter-spacing:-1px; line-height:1.25; margin:12px 0 4px; font-weight:700 }
+.ip-hero p { color:#e6f5ff; font-size:16px; margin-bottom:22px }
+.ip-hero .ip-primary { background:var(--ip-green); color:#063d41; padding:0 16px; height:39px; gap:12px; font-size:14px; font-weight:600; border-radius:8px }
+.ip-hero .ip-primary:hover { background:#84efc5 }
+.ip-section h2,.ip-sites h2 { font-weight:600; font-size:19px; letter-spacing:-.3px }
+.ip-links { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:14px }
+.ip-section .ip-link { flex-direction:row; padding:20px 16px; font-weight:600; font-size:15px; transition:box-shadow .2s }
+.ip-link:hover { box-shadow:0 4px 14px #004d821c; border-color:#9bcfff }
+.ip-link i:first-child { font-size:23px; padding:11px; background:#e8f3ff; color:#0077ed; border-radius:12px }
+.ip-link:nth-child(2) i:first-child { background:#dffbf1; color:#00835e }
+.ip-link:nth-child(3) i:first-child { background:#fff0eb; color:var(--ip-orange) }
+.ip-link:nth-child(4) i:first-child { background:#e9f1f8; color:var(--ip-blue-dark) }
+.ip-link i:last-child { margin-left:auto; color:#76879e; font-size:18px }
+.ip-sites { overflow:hidden }
+.ip-sites .kt-card-header { padding:18px 24px; min-height:0 }
+.ip-sites a { font-weight:500; font-size:14px; color:#006cd4; gap:6px }
+.ip-sites a:hover { text-decoration:underline }
+.ip-scroll { overflow:auto }
+.ip-sites .kt-table :is(td,th) { padding:13px 24px; text-align:left; font-size:14px; white-space:nowrap; color:#48556b }
+.ip-sites .kt-table th { background:#f9fafc; font-size:13px; font-weight:500 }
+.ip-sites .kt-table td:first-child { font-weight:500; color:var(--foreground) }
+.ip-sites td .ki-bank { vertical-align:middle; color:#607896; font-size:18px; margin-right:8px }
+.ip-active,.ip-sites small { background:#e1faf1; color:#007451; padding:4px 9px; border-radius:14px; font-weight:500; font-size:12px; letter-spacing:0 }
+.ip-active:before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:#13ac79; margin-right:6px; vertical-align:middle }
+.ip-sites small { background:#edf5ff; color:#0062bb }
+@media(max-width:1200px) { .ip-links { grid-template-columns:repeat(2,1fr) } }
+@media(max-width:700px) {
+  .ip-top strong span,.ip-account span:not(.MuiButton-startIcon),.ip-link i:last-child { display:none }
+  .ip-account { gap:4px }
+  .ip-account button { font-size:12px; padding:5px 8px }
+  .ip-hero { padding:24px 20px; background-size:cover,cover; background-position:center }
+  .ip-hero h1 { font-size:28px }
+  .ip-section .ip-link { font-size:13px; gap:8px; padding:13px 9px }
+  .ip-link i:first-child { padding:7px; font-size:19px }
+  .ip-links { gap:10px }
+  .ip-sites .kt-card-header { padding:16px 12px }
+  .ip-sites h2 { font-size:16px; gap:6px }
+  .ip-sites a { font-size:12px }
+  .ip-sites .kt-table :is(td,th) { padding:12px; font-size:13px }
+  .ip-sites .kt-table :is(td,th):nth-child(2) { display:none }
+  .ip-sites td .ki-bank { display:none }
+}

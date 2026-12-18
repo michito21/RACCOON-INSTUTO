@@ -8,7 +8,7 @@ import {
   getApariencia, getRecursosVisuales, recursoVisualUrl,
 } from '../../features/core/api/aparienciaApi'
 import {
-  APARIENCIA_PREDETERMINADA, TemaInstitucionalContext, colorTexto,
+  APARIENCIA_PREDETERMINADA, TemaInstitucionalContext, colorTexto, aparienciaInstitucional,
 } from './temaInstitucionalContext'
 
 // Montar exclusivamente despues de comprobar la autorizacion administrativa.
@@ -22,7 +22,7 @@ export default function TemaInstitucional({ children }: { children: ReactNode })
     queryKey: RECURSOS_VISUALES_QUERY_KEY, queryFn: ({ signal }) => getRecursosVisuales(signal),
     retry: false, refetchOnWindowFocus: false,
   })
-  const apariencia = consulta.data ?? APARIENCIA_PREDETERMINADA
+  const apariencia = aparienciaInstitucional(consulta.data)
   const recursos = imagenes.data ?? []
   const { colorPrincipal, colorSecundario, tituloNavegador } = apariencia
   const favicon = recursos.find(r => r.tipo === 'FAVICON')

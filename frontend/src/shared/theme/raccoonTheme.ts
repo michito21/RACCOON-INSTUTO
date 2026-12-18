@@ -6,22 +6,22 @@ export const raccoonTheme = createTheme({
         mode: 'light',
 
         primary: {
-            main: '#1D4ED8',
-            dark: '#1E3A8A',
+            main: '#0080FF',
+            dark: '#004D82',
             light: '#60A5FA',
         },
 
         secondary: {
-            main: '#0891B2',
+            main: '#53E0A9',
         },
 
         background: {
-            default: '#F1F5F9',
+            default: '#F7F9FC',
             paper: '#FFFFFF',
         },
 
         text: {
-            primary: '#0F172A',
+            primary: '#111827',
             secondary: '#64748B',
         },
 

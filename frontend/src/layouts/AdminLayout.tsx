@@ -4,41 +4,27 @@ import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE } from '../shared/navigation/rutasC
 import { alpha } from '@mui/material/styles'
 import { colorTexto, useTemaInstitucional } from '../shared/theme/temaInstitucionalContext'
 import { recursoVisualUrl } from '../features/core/api/aparienciaApi'
-import {
-  AppBar, Box, Chip, Divider, Drawer, IconButton, List,
-  ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
-} from '@mui/material'
-import MenuIcon from '@mui/icons-material/Menu'
-import DashboardIcon from '@mui/icons-material/Dashboard'
-import SettingsIcon from '@mui/icons-material/Settings'
-import BusinessIcon from '@mui/icons-material/Business'
-import LocationOnIcon from '@mui/icons-material/LocationOn'
-import PeopleIcon from '@mui/icons-material/People'
-import CloudIcon from '@mui/icons-material/Cloud'
-import SecurityIcon from '@mui/icons-material/Security'
-import SchoolIcon from '@mui/icons-material/School'
-import AssignmentIcon from '@mui/icons-material/Assignment'
-import PaymentsIcon from '@mui/icons-material/Payments'
-import BadgeIcon from '@mui/icons-material/Badge'
-import MenuBookIcon from '@mui/icons-material/MenuBook'
-
-const drawerWidth = 250
+import { AppBar, Box, Toolbar, Typography } from '@mui/material'
+import { Button } from '@base-ui/react/button'
+import { Sidebar, SidebarProvider, SidebarTrigger } from '../components/ui/sidebar'
+import { useSidebar } from '../components/ui/useSidebar'
+import type { CSSProperties } from 'react'
 
 const menuItems = [
-  { id: 'inicio', label: 'Inicio', icon: DashboardIcon, path: '/' },
-  { id: 'configuracion', label: 'Configuración', icon: SettingsIcon, path: '/configuracion' },
-  { id: 'institucion', label: 'Institución', icon: BusinessIcon, path: '/institucion' },
-  { id: 'microsoft365', label: 'Microsoft 365', icon: CloudIcon, path: '/configuracion/microsoft365' },
-  { id: 'sedes', label: 'Sedes', icon: LocationOnIcon, path: '/sedes' },
-  { id: 'personas', label: 'Personas', icon: PeopleIcon, path: null },
-  { id: 'seguridad', label: 'Seguridad', icon: SecurityIcon, path: '/configuracion/identidad-acceso' },
+  { id: 'inicio', label: 'Inicio', icon: 'element-11', path: '/' },
+  { id: 'configuracion', label: 'Configuración', icon: 'setting-2', path: '/configuracion' },
+  { id: 'institucion', label: 'Institución', icon: 'bank', path: '/institucion' },
+  { id: 'microsoft365', label: 'Microsoft 365', icon: 'cloud', path: '/configuracion/microsoft365' },
+  { id: 'sedes', label: 'Sedes', icon: 'geolocation', path: '/sedes' },
+  { id: 'personas', label: 'Personas', icon: 'people', path: null },
+  { id: 'seguridad', label: 'Seguridad', icon: 'shield-tick', path: '/configuracion/identidad-acceso' },
 ]
 const moduleItems = [
-  { id: 'academico', label: 'Académico', icon: SchoolIcon },
-  { id: 'admision', label: 'Admisión', icon: AssignmentIcon },
-  { id: 'finanzas', label: 'Finanzas', icon: PaymentsIcon },
-  { id: 'rrhh', label: 'Recursos Humanos', icon: BadgeIcon },
-  { id: 'lms', label: 'Aula virtual', icon: MenuBookIcon },
+  { id: 'academico', label: 'Académico', icon: 'teacher' },
+  { id: 'admision', label: 'Admisión', icon: 'notepad' },
+  { id: 'finanzas', label: 'Finanzas', icon: 'wallet' },
+  { id: 'rrhh', label: 'Recursos Humanos', icon: 'briefcase' },
+  { id: 'lms', label: 'Aula virtual', icon: 'book-open' },
 ]
 
 function IdentidadInstitucional({ url, nombre, fondo }: { url?: string; nombre: string; fondo: string }) {
@@ -68,174 +54,124 @@ function useSubmenu(clave: string, inicial: boolean) {
 }
 
 interface AdminLayoutProps {
+  nombreUsuario: string
+  salida: ReactNode
   children: ReactNode
   ruta: string
   claveMenu: string
 }
 
-export default function AdminLayout({ children, ruta, claveMenu }: AdminLayoutProps) {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const claveSubmenuSedes = `${claveMenu}:submenu-sedes`
-  const [sedesAbiertas, setSedesAbiertas] = useState(() => {
-    try {
-      const guardado = sessionStorage.getItem(claveSubmenuSedes)
-      return guardado === null ? ruta === '/sedes' : guardado === '1'
-    } catch { return ruta === '/sedes' }
-  })
-  function alternarSubmenuSedes() {
-    const abierto = !sedesAbiertas
-    setSedesAbiertas(abierto)
-    try { sessionStorage.setItem(claveSubmenuSedes, abierto ? '1' : '0') }
-    catch { /* La navegacion sigue disponible sin almacenamiento. */ }
-  }
+export default function AdminLayout(props: AdminLayoutProps) {
+  return <SidebarProvider><Layout {...props} /></SidebarProvider>
+}
+
+function Layout({ children, ruta, claveMenu, nombreUsuario, salida }: AdminLayoutProps) {
+  const { open, isMobile } = useSidebar()
+  const expanded = open || isMobile
+  const sedes = useSubmenu(`${claveMenu}:submenu-sedes`, ruta === '/sedes')
   const configuracion = useSubmenu(`${claveMenu}:submenu-configuracion`, ruta === '/configuracion' || ruta.startsWith('/configuracion/'))
   const catalogos = useSubmenu(`${claveMenu}:submenu-catalogos`, ruta === RUTA_CATALOGOS || ruta === RUTA_TIPOS_AMBIENTE)
   const ocultos = useMenuOculto(claveMenu)
   const modulosVisibles = moduleItems.filter(item => !ocultos.includes(item.id))
   const { apariencia, recursos } = useTemaInstitucional()
   const fondo = apariencia.colorMenuLateral
-  const texto = colorTexto(fondo)
+  const texto = fondo.toUpperCase() === '#FFFFFF' ? '#43516A' : colorTexto(fondo)
   const fondoOscuro = texto === '#FFFFFF'
   const logoClaro = recursos.find(r => r.tipo === 'LOGOTIPO')
   const logoOscuro = recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
   const logo = fondoOscuro ? (logoOscuro ?? logoClaro) : (logoClaro ?? logoOscuro)
-  const logoUrl = logo ? recursoVisualUrl(logo.tipo, logo.fechaActualizacion) : undefined
-  const fondoLogo = logo?.tipo === 'LOGOTIPO_OSCURO' ? (fondoOscuro ? fondo : '#0F172A') : '#FFFFFF'
+  const logoUrl = logo ? recursoVisualUrl(logo.tipo, logo.fechaActualizacion) : fondoOscuro ? '/logo-ip.png' : '/logo-ip-blue.png'
+  const fondoLogo = (!logo && fondoOscuro) || logo?.tipo === 'LOGOTIPO_OSCURO' ? (fondoOscuro ? fondo : '#0F172A') : '#FFFFFF'
   const nombre = apariencia.nombrePlataforma || 'RACCOON INSTITUTO'
-  const seleccionado = apariencia.colorPrincipal
-  const textoSeleccionado = colorTexto(seleccionado)
-  const activa = ruta === '/sedes' || ruta === '/institucion' || ruta === '/configuracion/microsoft365' || ruta === '/configuracion/identidad-acceso' ? ruta
-    : ruta === '/configuracion' || ruta.startsWith('/configuracion/') ? '/configuracion' : '/'
-  const navigation = (
-    <Box>
-      <Box sx={{ p: 3 }}>
-        <IdentidadInstitucional key={logoUrl ?? 'predeterminado'} url={logoUrl} nombre={nombre} fondo={fondoLogo} />
-      </Box>
-      <Divider sx={{ borderColor: alpha(texto, 0.3) }} />
-      <Typography variant="caption" sx={{ display: 'block', px: 3, pt: 3, color: texto }}>
-        ADMINISTRACIÓN
-      </Typography>
-      <List>
-        {menuItems.filter(item => !ocultos.includes(item.id)).map(({ label, icon: Icon, path }) => {
-          const contenido = (
-            <>
-              <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
-              <ListItemText primary={label} />
-            </>
-          )
-          const estilo = {
-            mx: 1, borderRadius: 2,
-            '&:hover': { backgroundColor: alpha(texto, 0.08) },
-            '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: seleccionado, color: textoSeleccionado, outline: `1px solid ${texto}`, outlineOffset: '-1px' },
-          }
-          if (path === '/configuracion') {
-            const opciones = [
-              { label: 'Apariencia', href: '/configuracion/apariencia' },
-              { label: 'Regionalización', href: '/configuracion/regionalizacion' },
-            ]
-            return <Box key={label}>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <ListItemButton component="a" href={path} selected={ruta === path} aria-current={ruta === path ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0 }}>{contenido}</ListItemButton>
-                <IconButton size="small" aria-label={configuracion.abierto ? 'Ocultar submenús de Configuración' : 'Mostrar submenús de Configuración'} aria-expanded={configuracion.abierto} onClick={configuracion.alternar} sx={{ color: 'inherit', mr: 1 }}>
-                  <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{configuracion.abierto ? '▾' : '▸'}</Typography>
-                </IconButton>
-              </Box>
-              {configuracion.abierto && <>
-                {opciones.map(o => <ListItemButton key={o.href} component="a" href={o.href} selected={ruta === o.href} aria-current={ruta === o.href ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 5, py: 0.5 }}><ListItemText primary={o.label} /></ListItemButton>)}
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <ListItemButton component="a" href={RUTA_CATALOGOS} selected={ruta === RUTA_CATALOGOS} aria-current={ruta === RUTA_CATALOGOS ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0, pl: 5, py: 0.5 }}><ListItemText primary="Catálogos institucionales" /></ListItemButton>
-                  <IconButton size="small" aria-label={catalogos.abierto ? 'Ocultar submenús de Catálogos' : 'Mostrar submenús de Catálogos'} aria-expanded={catalogos.abierto} onClick={catalogos.alternar} sx={{ color: 'inherit', mr: 1 }}>
-                    <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{catalogos.abierto ? '▾' : '▸'}</Typography>
-                  </IconButton>
-                </Box>
-                {catalogos.abierto && <ListItemButton component="a" href={RUTA_TIPOS_AMBIENTE} selected={ruta === RUTA_TIPOS_AMBIENTE} aria-current={ruta === RUTA_TIPOS_AMBIENTE ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 7, py: 0.5 }}><ListItemText primary="Tipos de ambiente" /></ListItemButton>}
-              </>}
-            </Box>
-          }
-          if (path === '/sedes') {
-            const p = new URLSearchParams(window.location.search)
-            const vista = p.has('infraestructura') || p.get('vista') === 'edificios' ? 'edificios' : p.has('locales') || p.get('vista') === 'locales' ? 'locales' : 'sedes'
-            const contexto = new URLSearchParams()
-            if (activa === path && p.has('locales')) contexto.set('locales', p.get('locales') ?? '')
-            const sedeQuery = contexto.toString() ? `${contexto.toString()}&` : ''
-            if (activa === path && p.has('infraestructura')) contexto.set('infraestructura', p.get('infraestructura') ?? '')
-            const infraQuery = contexto.toString() ? `${contexto.toString()}&` : ''
-            const opciones = [
-              { id: 'locales', label: 'Locales', href: `/sedes?${sedeQuery}vista=locales` },
-              { id: 'edificios', label: 'Ambientes', href: `/sedes?${infraQuery}vista=edificios` },
-            ]
-            return <Box key={label}>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <ListItemButton component="a" href={path} selected={activa === path && vista === 'sedes'} aria-current={activa === path && vista === 'sedes' ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, flex: 1, minWidth: 0 }}>{contenido}</ListItemButton>
-                <IconButton size="small" aria-label={sedesAbiertas ? 'Ocultar submenús de Sedes' : 'Mostrar submenús de Sedes'} aria-expanded={sedesAbiertas} onClick={alternarSubmenuSedes} sx={{ color: 'inherit', mr: 1 }}>
-                  <Typography component="span" aria-hidden="true" sx={{ fontSize: 18 }}>{sedesAbiertas ? '▾' : '▸'}</Typography>
-                </IconButton>
-              </Box>
-              {sedesAbiertas && opciones.map(o => <ListItemButton key={o.id} component="a" href={o.href} selected={activa === path && vista === o.id} aria-current={activa === path && vista === o.id ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ ...estilo, pl: 5, py: 0.5 }}><ListItemText primary={o.label} /></ListItemButton>)}
-            </Box>
-          }
-          return path ? (
-            <ListItemButton key={label} component="a" href={path}
-              selected={activa === path}
-              aria-current={activa === path ? 'page' : undefined}
-              onClick={() => setMobileOpen(false)} sx={estilo}>
-              {contenido}
-            </ListItemButton>
-          ) : (
-            <ListItemButton key={label} disabled sx={estilo}>{contenido}</ListItemButton>
-          )
-        })}
-      </List>
-      {modulosVisibles.length > 0 && <>
-      <Divider sx={{ borderColor: alpha(texto, 0.3) }} />
-      <Typography variant="caption" sx={{ display: 'block', px: 3, pt: 3, color: texto }}>
-        MÓDULOS INSTITUCIONALES
-      </Typography>
-      <List>
-        {modulosVisibles.map(({ label, icon: Icon }) => (
-          <ListItemButton key={label} disabled>
-            <ListItemIcon sx={{ color: 'inherit' }}><Icon /></ListItemIcon>
-            <ListItemText primary={label} />
-          </ListItemButton>
-        ))}
-      </List>
-      </>}
-    </Box>
-  )
+  const seleccionado = fondoOscuro ? apariencia.colorPrincipal : alpha(apariencia.colorPrincipal, 0.1)
+  const textoSeleccionado = fondoOscuro ? colorTexto(seleccionado) : '#0069D5'
+  const params = new URLSearchParams(window.location.search)
+  const vista = params.has('infraestructura') || params.get('vista') === 'edificios' ? 'edificios'
+    : params.has('locales') || params.get('vista') === 'locales' ? 'locales' : 'sedes'
+  function enlaceSede(tipo: string) {
+    const query = new URLSearchParams()
+    if (ruta === '/sedes') {
+      for (const key of tipo === 'locales' ? ['locales'] : ['locales', 'infraestructura']) {
+        if (params.has(key)) query.set(key, params.get(key) ?? '')
+      }
+    }
+    query.set('vista', tipo)
+    return '/sedes?' + query
+  }
 
-  return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" elevation={0} sx={{
-        bgcolor: '#FFFFFF', color: '#0F172A', borderBottom: '1px solid #E2E8F0',
-        width: { md: `calc(100% - ${drawerWidth}px)` },
-        ml: { md: `${drawerWidth}px` },
-      }}>
+  function toggle(label: string, submenu: ReturnType<typeof useSubmenu>) {
+    return <Button aria-expanded={submenu.abierto} onClick={submenu.alternar}
+      aria-label={(submenu.abierto ? 'Ocultar ' : 'Mostrar ') + label}>
+      <i className="ki-outline ki-right" />
+    </Button>
+  }
+
+  function link(label: string, href: string, active = ruta === href) {
+    return <a href={href} aria-current={active ? 'page' : undefined}>{label}</a>
+  }
+
+  function menuItem({ label, icon, path }: { label: string; icon: string; path?: string | null }) {
+    const submenu = path === '/configuracion' ? configuracion : path === '/sedes' ? sedes : null
+    const current = ruta === path && (path !== '/sedes' || vista === 'sedes')
+    const content = <><i aria-hidden="true" className={'ki-outline ki-' + icon} />{expanded && label}</>
+    return <li key={label}>
+      <div className="sidebar-row" data-selected={current || (path === '/sedes' && ruta === path && !expanded)
+        || (path === '/configuracion' && !expanded && ruta.startsWith('/configuracion/') && !menuItems.some(i => i.path === ruta))}>
+        {path ? <a href={path} title={label} aria-label={label} aria-current={current ? 'page' : undefined}>{content}</a>
+          : <span aria-disabled="true" title={label + ' · Pendiente'} aria-label={label}>{content}</span>}
+        {expanded && submenu && toggle(label, submenu)}
+      </div>
+      {expanded && submenu?.abierto && <div className="sidebar-sub">
+        {path === '/sedes' ? <>
+          {link('Locales', enlaceSede('locales'), ruta === path && vista === 'locales')}
+          {link('Ambientes', enlaceSede('edificios'), ruta === path && vista === 'edificios')}
+        </> : <>
+          {link('Apariencia', '/configuracion/apariencia')}
+          {link('Regionalización', '/configuracion/regionalizacion')}
+          <div className="sidebar-row">{link('Catálogos institucionales', RUTA_CATALOGOS)}{toggle('Catálogos', catalogos)}</div>
+          {catalogos.abierto && <div className="sidebar-sub">{link('Tipos de ambiente', RUTA_TIPOS_AMBIENTE)}</div>}
+        </>}
+      </div>}
+    </li>
+  }
+
+  return <>
+    <Sidebar style={{ backgroundColor: fondo, color: texto, '--selected': seleccionado, '--active': textoSeleccionado } as CSSProperties}>
+      <header>
+        {expanded ? <IdentidadInstitucional key={logoUrl} url={logoUrl} nombre={nombre} fondo={fondoLogo} />
+          : <a href="/" aria-label={nombre} className="ip-mark">IP</a>}
+      </header>
+      <div className="sidebar-content">
+        {expanded && <h2>Administración</h2>}
+        <ul>{menuItems.filter(item => !ocultos.includes(item.id)).map(menuItem)}</ul>
+        {modulosVisibles.length > 0 && <>
+          <hr />
+          {expanded && <h2>Módulos</h2>}
+          <ul>{modulosVisibles.map(menuItem)}</ul>
+        </>}
+      </div>
+      <footer><ul>{menuItem({ label: 'Preferencias del menú', icon: 'setting-4', path: '/configuracion/preferencias-menu' })}</ul></footer>
+    </Sidebar>
+    <div className="sidebar-inset">
+      <AppBar position="sticky" elevation={0} sx={{ bgcolor: apariencia.colorPrincipal, color: '#FFFFFF' }}>
         <Toolbar>
-          <IconButton aria-label="Abrir menú" onClick={() => setMobileOpen(true)}
-            sx={{ mr: 2, display: { md: 'none' } }}><MenuIcon /></IconButton>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Gestión Institucional</Typography>
-          <Chip label="DEV" color="warning" size="small" variant="outlined" />
+          <SidebarTrigger />
+          <div className="ip-top">
+            <strong>Raccoon <span> / Gestión institucional</span></strong>
+            <div className="ip-account">
+              <b>{nombreUsuario.split(' ').slice(0, 2).map(p => p[0]).join('')}</b>
+              <span>{nombreUsuario}</span>
+              {salida}
+            </div>
+          </div>
         </Toolbar>
       </AppBar>
-      <Box component="nav" sx={{ width: { md: drawerWidth }, flexShrink: 0 }}>
-        <Drawer variant="temporary" open={mobileOpen} onClose={() => setMobileOpen(false)}
-          sx={{ display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': { width: drawerWidth, bgcolor: fondo, color: texto } }}>
-          {navigation}
-        </Drawer>
-        <Drawer variant="permanent" open
-          sx={{ display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { width: drawerWidth, bgcolor: fondo, color: texto, border: 0 } }}>
-          {navigation}
-        </Drawer>
-      </Box>
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
-        <Toolbar />
         {children}
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 4 }}>
-          RACCOON_INSTITUTO | Versión 0.1.0 | Desarrollo
+          Raccoon · Versión 0.1.0 · Desarrollo
         </Typography>
       </Box>
-    </Box>
-  )
+    </div>
+  </>
 }
