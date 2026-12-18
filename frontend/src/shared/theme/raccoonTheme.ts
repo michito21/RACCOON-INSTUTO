@@ -1,4 +1,4 @@
-
+import { TOKENS_INSTITUCIONALES } from './tokensInstitucionales'
 import { createTheme } from '@mui/material/styles'
 
 export const raccoonTheme = createTheme({
@@ -6,40 +6,40 @@ export const raccoonTheme = createTheme({
         mode: 'light',
 
         primary: {
-            main: '#0080FF',
-            dark: '#004D82',
-            light: '#60A5FA',
+            main: TOKENS_INSTITUCIONALES.colores.principal,
+            dark: TOKENS_INSTITUCIONALES.colores.principalOscuro,
+            light: TOKENS_INSTITUCIONALES.colores.principalClaro,
         },
 
         secondary: {
-            main: '#53E0A9',
+            main: TOKENS_INSTITUCIONALES.colores.secundario,
         },
 
         background: {
-            default: '#F7F9FC',
-            paper: '#FFFFFF',
+            default: TOKENS_INSTITUCIONALES.colores.fondo,
+            paper: TOKENS_INSTITUCIONALES.colores.superficie,
         },
 
         text: {
-            primary: '#111827',
-            secondary: '#64748B',
+            primary: TOKENS_INSTITUCIONALES.colores.textoPrincipal,
+            secondary: TOKENS_INSTITUCIONALES.colores.textoSecundario,
         },
 
         success: {
-            main: '#16A34A',
+            main: TOKENS_INSTITUCIONALES.colores.exito,
         },
 
         warning: {
-            main: '#D97706',
+            main: TOKENS_INSTITUCIONALES.colores.advertencia,
         },
 
         error: {
-            main: '#DC2626',
+            main: TOKENS_INSTITUCIONALES.colores.error,
         },
     },
 
     typography: {
-        fontFamily: '"Roboto", Arial, sans-serif',
+        fontFamily: TOKENS_INSTITUCIONALES.tipografia.familia,
 
         h4: {
             fontWeight: 700,
@@ -60,7 +60,7 @@ export const raccoonTheme = createTheme({
     },
 
     shape: {
-        borderRadius: 10,
+        borderRadius: TOKENS_INSTITUCIONALES.forma.radioBorde,
     },
 
     components: {

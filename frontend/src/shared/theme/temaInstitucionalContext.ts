@@ -1,12 +1,13 @@
+import { TOKENS_INSTITUCIONALES } from './tokensInstitucionales'
 import { createContext, useContext } from 'react'
 import type { DatosApariencia, RecursoVisualMetadata } from '../../features/core/api/aparienciaApi'
 
 export const APARIENCIA_PREDETERMINADA: DatosApariencia = {
-  nombrePlataforma: 'Instituto Politécnico',
-  tituloNavegador: 'RACCOON | Instituto',
-  colorPrincipal: '#0080FF',
-  colorSecundario: '#53E0A9',
-  colorMenuLateral: '#FFFFFF',
+  nombrePlataforma: TOKENS_INSTITUCIONALES.identidad.nombrePlataforma,
+  tituloNavegador: TOKENS_INSTITUCIONALES.identidad.tituloNavegador,
+  colorPrincipal: TOKENS_INSTITUCIONALES.colores.principal,
+  colorSecundario: TOKENS_INSTITUCIONALES.colores.secundario,
+  colorMenuLateral: TOKENS_INSTITUCIONALES.colores.menuLateral,
 }
 
 export function aparienciaInstitucional(datos?: DatosApariencia) {
