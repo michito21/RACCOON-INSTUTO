@@ -1,3 +1,4 @@
+import { useVariablesInstitucionales } from '../../../shared/theme/useVariablesInstitucionales'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Alert, Box, Button, Card, CardContent, CircularProgress, Stack, Typography,
@@ -51,6 +52,7 @@ export default function LoginPage() {
     refetchOnWindowFocus: false,
   })
   const apariencia = aparienciaInstitucional(consulta.data?.apariencia)
+  useVariablesInstitucionales(apariencia)
   const recursos = consulta.data?.recursos ?? []
   const logotipo = recursos.find(r => r.tipo === 'LOGOTIPO') ?? recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
   const favicon = recursos.find(r => r.tipo === 'FAVICON')

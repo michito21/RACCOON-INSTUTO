@@ -1,3 +1,4 @@
+import { useVariablesInstitucionales } from './useVariablesInstitucionales'
 import { useMemo, type ReactNode } from 'react'
 import { Alert } from '@mui/material'
 import { useIdentidadNavegador } from './useIdentidadNavegador'
@@ -23,6 +24,7 @@ export default function TemaInstitucional({ children }: { children: ReactNode })
     retry: false, refetchOnWindowFocus: false,
   })
   const apariencia = aparienciaInstitucional(consulta.data)
+  useVariablesInstitucionales(apariencia)
   const recursos = imagenes.data ?? []
   const { colorPrincipal, colorSecundario, tituloNavegador } = apariencia
   const favicon = recursos.find(r => r.tipo === 'FAVICON')

@@ -1,10 +1,10 @@
 :root {
-  --ip-blue: #0080FF;
-  --ip-green: #53E0A9;
+  --ip-blue: var(--raccoon-color-primary, #0080FF);
+  --ip-green: var(--raccoon-color-secondary, #53E0A9);
   --ip-orange: #FF481D;
-  --ip-blue-dark: #004D82;
-  --background: #FFFFFF;
-  --foreground: #111827;
+  --ip-blue-dark: var(--raccoon-color-primary-dark, #004D82);
+  --background: var(--raccoon-color-surface, #FFFFFF);
+  --foreground: var(--raccoon-color-text, #111827);
 }
 .ip-top,.ip-account,.ip-section .ip-link,.ip-tag,.ip-sites h2,.ip-sites a { display:flex; align-items:center; gap:12px }
 .ip-top { width:100%; justify-content:space-between; font-size:18px }
