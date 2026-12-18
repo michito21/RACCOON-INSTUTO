@@ -1,3 +1,4 @@
+import { TOKENS_INSTITUCIONALES } from '../../../shared/theme/tokensInstitucionales'
 import { useState, type FormEvent } from 'react'
 import { Alert, Box, Button, Card, CardContent, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,9 +10,9 @@ import {
 } from '../api/aparienciaApi'
 
 const colores = [
-  { campo: 'colorPrincipal', etiqueta: 'Color principal', defecto: '#1D4ED8' },
-  { campo: 'colorSecundario', etiqueta: 'Color secundario', defecto: '#06B6D4' },
-  { campo: 'colorMenuLateral', etiqueta: 'Menú lateral', defecto: '#0F172A' },
+  { campo: 'colorPrincipal', etiqueta: 'Color principal', defecto: TOKENS_INSTITUCIONALES.colores.principal },
+  { campo: 'colorSecundario', etiqueta: 'Color secundario', defecto: TOKENS_INSTITUCIONALES.colores.secundario },
+  { campo: 'colorMenuLateral', etiqueta: 'Menú lateral', defecto: TOKENS_INSTITUCIONALES.colores.menuLateral },
 ] as const
 const tipos: TipoRecursoVisual[] = ['LOGOTIPO', 'LOGOTIPO_OSCURO', 'FAVICON']
 
@@ -34,8 +35,8 @@ function VistaPrevia({ datos, recursos }: { datos: DatosApariencia; recursos: Re
           <Typography variant="body2" color="text.secondary">Los cambios de esta muestra solo se aplican al tema general después de guardarlos.</Typography>
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
             <Box sx={{ bgcolor: '#FFFFFF', color: '#0F172A', p: 2, overflowWrap: 'anywhere' }}>
-              <IdentidadPrevia key={url ?? 'predeterminado'} url={url} nombre={datos.nombrePlataforma.trim() || 'RACCOON INSTITUTO'} oscuro={logo?.tipo === 'LOGOTIPO_OSCURO'} />
-              <Typography variant="caption">{datos.tituloNavegador.trim() || 'RACCOON | Instituto'}</Typography>
+              <IdentidadPrevia key={url ?? 'predeterminado'} url={url} nombre={datos.nombrePlataforma.trim() || TOKENS_INSTITUCIONALES.identidad.nombrePlataforma} oscuro={logo?.tipo === 'LOGOTIPO_OSCURO'} />
+              <Typography variant="caption">{datos.tituloNavegador.trim() || TOKENS_INSTITUCIONALES.identidad.tituloNavegador}</Typography>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, minHeight: 180 }}>
               <Stack spacing={1} sx={{ bgcolor: lateral, color: colorTexto(lateral), p: 2, minWidth: 120 }}>

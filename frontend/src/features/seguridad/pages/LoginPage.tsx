@@ -15,6 +15,7 @@ import {
   aparienciaInstitucional,
 } from '../../../shared/theme/temaInstitucionalContext'
 import { useIdentidadNavegador } from '../../../shared/theme/useIdentidadNavegador'
+import { resolverLogotipo, resolverFavicon } from '../../../shared/theme/identidadInstitucional'
 
 const ACCESO_NORMAL = '/oauth2/authorization/keycloak'
 const ACCESO_EMERGENCIA = '/oauth2/authorization/keycloak?modo=emergencia'
@@ -54,10 +55,8 @@ export default function LoginPage() {
   const apariencia = aparienciaInstitucional(consulta.data?.apariencia)
   useVariablesInstitucionales(apariencia)
   const recursos = consulta.data?.recursos ?? []
-  const logotipo = recursos.find(r => r.tipo === 'LOGOTIPO') ?? recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
-  const favicon = recursos.find(r => r.tipo === 'FAVICON')
-  const logoUrl = logotipo ? recursoPublicoUrl(logotipo) : '/logo-ip-blue.png'
-  useIdentidadNavegador(apariencia.tituloNavegador, favicon ? recursoPublicoUrl(favicon) : undefined)
+  const { url: logoUrl, fondo: fondoLogo } = resolverLogotipo(recursos, recursoPublicoUrl)
+  useIdentidadNavegador(apariencia.tituloNavegador, resolverFavicon(recursos, recursoPublicoUrl))
 
   const { colorMenuLateral, nombrePlataforma } = apariencia
   const tema = useTemaDinamico(apariencia)
@@ -77,7 +76,7 @@ export default function LoginPage() {
         <Card sx={{ width: '100%', maxWidth: 440 }}>
           <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Stack spacing={3} sx={{ textAlign: 'center', alignItems: 'center' }}>
-              <IdentidadAcceso key={logoUrl ?? 'predeterminado'} url={logoUrl} nombre={nombrePlataforma} fondo={logotipo?.tipo === 'LOGOTIPO_OSCURO' ? '#0F172A' : '#FFFFFF'} />
+              <IdentidadAcceso key={logoUrl} url={logoUrl} nombre={nombrePlataforma} fondo={fondoLogo} />
               <Typography color="text.secondary">Plataforma de gestión institucional</Typography>
 
               {loginError ? (

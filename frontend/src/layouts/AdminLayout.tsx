@@ -4,6 +4,8 @@ import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE } from '../shared/navigation/rutasC
 import { alpha } from '@mui/material/styles'
 import { colorTexto, useTemaInstitucional } from '../shared/theme/temaInstitucionalContext'
 import { recursoVisualUrl } from '../features/core/api/aparienciaApi'
+import { resolverLogotipo } from '../shared/theme/identidadInstitucional'
+import { TOKENS_INSTITUCIONALES } from '../shared/theme/tokensInstitucionales'
 import { AppBar, Box, Toolbar, Typography } from '@mui/material'
 import { Button } from '@base-ui/react/button'
 import { Sidebar, SidebarProvider, SidebarTrigger } from '../components/ui/sidebar'
@@ -77,12 +79,10 @@ function Layout({ children, ruta, claveMenu, nombreUsuario, salida }: AdminLayou
   const fondo = apariencia.colorMenuLateral
   const texto = fondo.toUpperCase() === '#FFFFFF' ? '#43516A' : colorTexto(fondo)
   const fondoOscuro = texto === '#FFFFFF'
-  const logoClaro = recursos.find(r => r.tipo === 'LOGOTIPO')
-  const logoOscuro = recursos.find(r => r.tipo === 'LOGOTIPO_OSCURO')
-  const logo = fondoOscuro ? (logoOscuro ?? logoClaro) : (logoClaro ?? logoOscuro)
-  const logoUrl = logo ? recursoVisualUrl(logo.tipo, logo.fechaActualizacion) : fondoOscuro ? '/logo-ip.png' : '/logo-ip-blue.png'
-  const fondoLogo = (!logo && fondoOscuro) || logo?.tipo === 'LOGOTIPO_OSCURO' ? (fondoOscuro ? fondo : '#0F172A') : '#FFFFFF'
-  const nombre = apariencia.nombrePlataforma || 'RACCOON INSTITUTO'
+  const { url: logoUrl, fondo: fondoLogo } = resolverLogotipo(
+    recursos, r => recursoVisualUrl(r.tipo, r.fechaActualizacion), fondoOscuro, fondo,
+  )
+  const nombre = apariencia.nombrePlataforma || TOKENS_INSTITUCIONALES.identidad.nombrePlataforma
   const seleccionado = fondoOscuro ? apariencia.colorPrincipal : alpha(apariencia.colorPrincipal, 0.1)
   const textoSeleccionado = fondoOscuro ? colorTexto(seleccionado) : '#0069D5'
   const params = new URLSearchParams(window.location.search)
@@ -157,7 +157,7 @@ function Layout({ children, ruta, claveMenu, nombreUsuario, salida }: AdminLayou
         <Toolbar>
           <SidebarTrigger />
           <div className="ip-top">
-            <strong>Raccoon <span> / Gestión institucional</span></strong>
+            <strong>I.P. <span> / Gestión institucional</span></strong>
             <div className="ip-account">
               <b>{nombreUsuario.split(' ').slice(0, 2).map(p => p[0]).join('')}</b>
               <span>{nombreUsuario}</span>

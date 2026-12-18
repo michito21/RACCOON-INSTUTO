@@ -1,3 +1,4 @@
+import { TOKENS_INSTITUCIONALES } from '../../../shared/theme/tokensInstitucionales'
 import { useQuery } from '@tanstack/react-query'
 import { useRegionalizacion } from '../../../shared/regionalizacion/regionalizacionContext'
 
@@ -91,7 +92,7 @@ export default function DashboardPage() {
             <section className="ip-hero">
               <div className="ip-tag"><i className="ki-outline ki-element-11" /> Administración</div>
               <h1>Panel principal</h1>
-              <p>{institucion.data?.nombreComercial || 'Instituto Politécnico'}</p>
+              <p>{institucion.data?.nombreComercial || TOKENS_INSTITUCIONALES.identidad.nombrePlataforma}</p>
               <a href="/institucion" className="kt-btn ip-primary">Administrar institución <i className="ki-outline ki-arrow-right" /></a>
             </section>
             <section className="ip-section">

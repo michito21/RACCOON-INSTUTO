@@ -2,6 +2,10 @@ export const TOKENS_INSTITUCIONALES = {
   identidad: {
     nombrePlataforma: 'Instituto Politécnico',
     tituloNavegador: 'RACCOON | Instituto',
+    logotipoClaro: '/logo-ip-blue.png',
+    logotipoOscuro: '/logo-ip.png',
+    fondoLogotipoClaro: '#FFFFFF',
+    fondoLogotipoOscuro: '#0F172A',
   },
 
   colores: {

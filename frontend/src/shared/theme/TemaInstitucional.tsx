@@ -3,6 +3,7 @@ import { useTemaDinamico } from './useTemaDinamico'
 import type { ReactNode } from 'react'
 import { Alert } from '@mui/material'
 import { useIdentidadNavegador } from './useIdentidadNavegador'
+import { resolverFavicon } from './identidadInstitucional'
 import { ThemeProvider } from '@mui/material/styles'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -27,9 +28,8 @@ export default function TemaInstitucional({ children }: { children: ReactNode })
   useVariablesInstitucionales(apariencia)
   const recursos = imagenes.data ?? []
   const { tituloNavegador } = apariencia
-  const favicon = recursos.find(r => r.tipo === 'FAVICON')
   useIdentidadNavegador(tituloNavegador || APARIENCIA_PREDETERMINADA.tituloNavegador,
-    favicon ? recursoVisualUrl(favicon.tipo, favicon.fechaActualizacion) : undefined)
+    resolverFavicon(recursos, r => recursoVisualUrl(r.tipo, r.fechaActualizacion)))
 
   const tema = useTemaDinamico(apariencia)
 
