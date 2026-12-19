@@ -62,7 +62,7 @@
 		<!-- Persistencia JDBC y HikariCP -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jdbc</artifactId>
+			<artifactId>spring-boot-starter-jdbc</artifactId>
 		</dependency>
 
 		<!-- Driver PostgreSQL -->
@@ -98,7 +98,12 @@
 			<artifactId>spring-boot-starter-security-oauth2-client</artifactId>
 		</dependency>
 
-	</dependencies>
+	        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 
 	<build>
 		<plugins>

@@ -12,16 +12,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.adapter.AdaptadorIdentidadOidc;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class SesionController {
 
-    private final AutorizacionService autorizacionService;
+    private final AutorizacionInstitucional autorizacionService;
 
     public SesionController(
-            AutorizacionService autorizacionService) {
+            AutorizacionInstitucional autorizacionService) {
         this.autorizacionService = autorizacionService;
     }
 
@@ -36,8 +37,8 @@ public class SesionController {
                 true,
                 usuario.getPreferredUsername(),
                 usuario.getFullName(),
-                autorizacionService.esAdministrador(usuario),
-                autorizacionService.tieneMfaLocal(usuario),
+                autorizacionService.esAdministradorIdentidad(AdaptadorIdentidadOidc.desde(usuario)),
+                autorizacionService.tieneMfaLocalIdentidad(AdaptadorIdentidadOidc.desde(usuario)),
                 token.getIssuer().toString(),
                 token.getSubject(),
                 token.getClaimAsString("raccoon_idp"),

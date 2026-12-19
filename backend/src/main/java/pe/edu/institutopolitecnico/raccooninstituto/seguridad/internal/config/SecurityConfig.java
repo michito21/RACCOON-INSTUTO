@@ -31,7 +31,8 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.adapter.AdaptadorIdentidadOidc;
 
 import org.springframework.security.authorization.AuthorizationManager;
 
@@ -49,7 +50,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ClientRegistrationRepository registrations,
-            AutorizacionService autorizacionService,
+            AutorizacionInstitucional autorizacionService,
             @Value("${raccoon.public-url}") String publicUrl) throws Exception {
 
         // ==============================================
@@ -144,7 +145,7 @@ public class SecurityConfig {
                     && authActual.isAuthenticated()
                     && authActual.getPrincipal() instanceof OidcUser usuario
                     && autorizacionService
-                            .esAdministrador(usuario);
+                            .esAdministradorIdentidad(AdaptadorIdentidadOidc.desde(usuario));
 
             return new AuthorizationDecision(permitido);
         };

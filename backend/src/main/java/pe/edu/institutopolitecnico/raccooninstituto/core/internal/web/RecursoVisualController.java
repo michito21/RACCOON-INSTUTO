@@ -8,8 +8,8 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,13 +27,13 @@ public class RecursoVisualController {
     }
 
     @GetMapping
-    public ResponseEntity<List<RecursoVisualMetadata>> listar(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<List<RecursoVisualMetadata>> listar(@IdentidadActual IdentidadAutenticada usuario) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.listar(usuario));
     }
 
     @GetMapping("/{tipo}")
     public ResponseEntity<byte[]> consultar(@PathVariable("tipo") String tipo,
-                                            @AuthenticationPrincipal OidcUser usuario) {
+                                            @IdentidadActual IdentidadAutenticada usuario) {
         var recurso = servicio.consultar(tipo(tipo), usuario);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options", "nosniff")
@@ -43,7 +43,7 @@ public class RecursoVisualController {
 
     @PutMapping(value = "/{tipo}", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<RecursoVisualMetadata> guardar(@PathVariable("tipo") String tipo,
-            HttpServletRequest request, @AuthenticationPrincipal OidcUser usuario) throws IOException {
+            HttpServletRequest request, @IdentidadActual IdentidadAutenticada usuario) throws IOException {
         var recurso = tipo(tipo);
         if (request.getContentLengthLong() > recurso.maxBytes()) {
             throw new ResponseStatusException(HttpStatus.valueOf(413), "Archivo demasiado grande");
@@ -61,7 +61,7 @@ public class RecursoVisualController {
 
     @DeleteMapping("/{tipo}")
     public ResponseEntity<Void> eliminar(@PathVariable("tipo") String tipo,
-                                          @AuthenticationPrincipal OidcUser usuario) {
+                                          @IdentidadActual IdentidadAutenticada usuario) {
         servicio.eliminar(tipo(tipo), usuario);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

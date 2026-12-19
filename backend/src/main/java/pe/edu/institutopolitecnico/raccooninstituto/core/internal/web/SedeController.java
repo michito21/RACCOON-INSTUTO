@@ -6,8 +6,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosSede;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.SedeResponse;
@@ -23,25 +23,25 @@ public class SedeController {
     public record EstadoSede(@NotNull Boolean activo) { }
 
     @GetMapping
-    public ResponseEntity<List<SedeResponse>> listar(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<List<SedeResponse>> listar(@IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.listar(usuario));
     }
 
     @GetMapping("/ubigeo")
     public ResponseEntity<List<UbigeoPeru.Opcion>> ubigeos(
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.ubigeos(usuario));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<SedeResponse> consultar(@PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.consultar(id, usuario));
     }
 
     @PostMapping
     public ResponseEntity<SedeResponse> crear(@Valid @RequestBody DatosSede datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         var sede = servicio.crear(datos, usuario);
         return ResponseEntity.created(URI.create("/api/v1/core/sedes/" + sede.idSede()))
                 .cacheControl(CacheControl.noStore()).body(sede);
@@ -49,25 +49,25 @@ public class SedeController {
 
     @PutMapping("/{id}")
     public ResponseEntity<SedeResponse> actualizar(@PathVariable("id") long id,
-            @Valid @RequestBody DatosSede datos, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody DatosSede datos, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.actualizar(id, datos, usuario));
     }
 
     @PutMapping("/{id}/estado")
     public ResponseEntity<SedeResponse> estado(@PathVariable("id") long id,
-            @Valid @RequestBody EstadoSede estado, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody EstadoSede estado, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.cambiarEstado(id, estado.activo(), usuario));
     }
 
     @PutMapping("/{id}/principal")
     public ResponseEntity<SedeResponse> principal(@PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.designarPrincipal(id, usuario));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         servicio.eliminar(id, usuario);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

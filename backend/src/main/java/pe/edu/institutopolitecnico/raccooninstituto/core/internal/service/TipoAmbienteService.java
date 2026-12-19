@@ -10,40 +10,40 @@ import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.TipoAmbienteResponse;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class TipoAmbienteService {
     private static final String SELECT = "SELECT * FROM core.tb_tipo_ambiente WHERE fecha_eliminacion IS NULL";
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
+    private final AutorizacionInstitucional autorizacion;
 
-    public TipoAmbienteService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    public TipoAmbienteService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
 
     @Transactional(readOnly = true)
-    public List<TipoAmbienteResponse> listar(OidcUser usuario) {
+    public List<TipoAmbienteResponse> listar(IdentidadAutenticada usuario) {
         administrador(usuario);
         return jdbc.sql(SELECT + " ORDER BY activo DESC, nombre, codigo")
                 .query(TipoAmbienteService::mapear).list();
     }
 
     @Transactional(readOnly = true)
-    public TipoAmbienteResponse consultar(long id, OidcUser usuario) {
+    public TipoAmbienteResponse consultar(long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         return buscar(id);
     }
 
     @Transactional
-    public TipoAmbienteResponse crear(String codigo, String nombre, String descripcion, OidcUser usuario) {
+    public TipoAmbienteResponse crear(String codigo, String nombre, String descripcion, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         String c = validar(() -> ValidacionTipoAmbiente.codigo(codigo));
         String n = validar(() -> ValidacionTipoAmbiente.nombre(nombre));
@@ -62,7 +62,7 @@ public class TipoAmbienteService {
     }
 
     @Transactional
-    public TipoAmbienteResponse actualizar(long id, String nombre, String descripcion, OidcUser usuario) {
+    public TipoAmbienteResponse actualizar(long id, String nombre, String descripcion, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         String n = validar(() -> ValidacionTipoAmbiente.nombre(nombre));
         String d = validar(() -> ValidacionTipoAmbiente.descripcion(descripcion));
@@ -78,7 +78,7 @@ public class TipoAmbienteService {
     }
 
     @Transactional
-    public TipoAmbienteResponse cambiarEstado(long id, boolean activo, OidcUser usuario) {
+    public TipoAmbienteResponse cambiarEstado(long id, boolean activo, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         TipoAmbienteResponse actual = buscar(id);
@@ -95,7 +95,7 @@ public class TipoAmbienteService {
     }
 
     @Transactional
-    public void eliminar(long id, OidcUser usuario) {
+    public void eliminar(long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         if (buscar(id).activo()) throw conflicto("Desactive primero el tipo de ambiente");
@@ -122,8 +122,8 @@ public class TipoAmbienteService {
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Tipo de ambiente no encontrado"));
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
 

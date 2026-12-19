@@ -9,32 +9,32 @@ import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosLocal;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.LocalResponse;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class LocalService {
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
+    private final AutorizacionInstitucional autorizacion;
     private static final String SELECT = """
             SELECT l.* FROM core.tb_local l JOIN core.tb_sede s ON s.id_sede = l.id_sede
             WHERE s.id_institucion = 1 AND s.fecha_eliminacion IS NULL
                 AND l.fecha_eliminacion IS NULL AND l.id_sede = :sede
             """;
 
-    public LocalService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    public LocalService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
 
     @Transactional(readOnly = true)
-    public List<LocalResponse> listar(long sede, OidcUser usuario) {
+    public List<LocalResponse> listar(long sede, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoSede(sede);
         return jdbc.sql(SELECT + " ORDER BY l.activo DESC, l.codigo")
@@ -42,13 +42,13 @@ public class LocalService {
     }
 
     @Transactional(readOnly = true)
-    public LocalResponse consultar(long sede, long id, OidcUser usuario) {
+    public LocalResponse consultar(long sede, long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         return buscar(sede, id);
     }
 
     @Transactional
-    public LocalResponse crear(long sede, DatosLocal datos, OidcUser usuario) {
+    public LocalResponse crear(long sede, DatosLocal datos, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         DatosLocal d = validar(datos);
         bloquearInstitucion();
@@ -76,7 +76,7 @@ public class LocalService {
     }
 
     @Transactional
-    public LocalResponse actualizar(long sede, long id, DatosLocal datos, OidcUser usuario) {
+    public LocalResponse actualizar(long sede, long id, DatosLocal datos, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         DatosLocal d = validar(datos);
         bloquearInstitucion();
@@ -95,7 +95,7 @@ public class LocalService {
     }
 
     @Transactional
-    public LocalResponse cambiarEstado(long sede, long id, boolean activo, OidcUser usuario) {
+    public LocalResponse cambiarEstado(long sede, long id, boolean activo, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         LocalResponse actual = buscar(sede, id);
@@ -121,7 +121,7 @@ public class LocalService {
     }
 
     @Transactional
-    public void eliminar(long sede, long id, OidcUser usuario) {
+    public void eliminar(long sede, long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         if (buscar(sede, id).activo()) throw conflicto("Desactive primero el local");
@@ -141,8 +141,8 @@ public class LocalService {
         if (filas != 1) throw conflicto("El local cambio de estado; actualice el directorio");
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
 

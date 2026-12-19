@@ -9,25 +9,25 @@ import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.EdificioResponse;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class EdificioService {
     private static final String SELECT = "SELECT * FROM core.tb_edificio WHERE id_local = :padre AND fecha_eliminacion IS NULL";
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
-    public EdificioService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    private final AutorizacionInstitucional autorizacion;
+    public EdificioService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
 
     @Transactional(readOnly = true)
-    public List<EdificioResponse> listar(long sede, long local, OidcUser usuario) {
+    public List<EdificioResponse> listar(long sede, long local, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoPadre(sede, local);
         return jdbc.sql(SELECT + " ORDER BY activo DESC, codigo")
@@ -35,14 +35,14 @@ public class EdificioService {
     }
 
     @Transactional(readOnly = true)
-    public EdificioResponse consultar(long sede, long local, long id, OidcUser usuario) {
+    public EdificioResponse consultar(long sede, long local, long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoPadre(sede, local);
         return buscar(local, id);
     }
 
     @Transactional
-    public EdificioResponse crear(long sede, long local, String nombre, String descripcion, OidcUser usuario) {
+    public EdificioResponse crear(long sede, long local, String nombre, String descripcion, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         String n = validar(() -> ReglasInfraestructura.nombre(nombre));
         String d = validar(() -> ReglasInfraestructura.descripcion(descripcion));
@@ -64,7 +64,7 @@ public class EdificioService {
     }
 
     @Transactional
-    public EdificioResponse actualizar(long sede, long local, long id, String nombre, String descripcion, OidcUser usuario) {
+    public EdificioResponse actualizar(long sede, long local, long id, String nombre, String descripcion, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         String n = validar(() -> ReglasInfraestructura.nombre(nombre));
         String d = validar(() -> ReglasInfraestructura.descripcion(descripcion));
@@ -81,7 +81,7 @@ public class EdificioService {
     }
 
     @Transactional
-    public EdificioResponse cambiarEstado(long sede, long local, long id, boolean activo, OidcUser usuario) {
+    public EdificioResponse cambiarEstado(long sede, long local, long id, boolean activo, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         boolean padreActivo = estadoPadre(sede, local);
@@ -103,7 +103,7 @@ public class EdificioService {
     }
 
     @Transactional
-    public void eliminar(long sede, long local, long id, OidcUser usuario) {
+    public void eliminar(long sede, long local, long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         estadoPadre(sede, local);
@@ -140,8 +140,8 @@ public class EdificioService {
     private static void exigirManual(EdificioResponse registro) {
         if (registro.esAutomatico()) throw conflicto("La ubicacion automatica es gestionada por el sistema");
     }
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
     private void bloquearInstitucion() {

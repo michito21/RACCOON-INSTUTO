@@ -6,8 +6,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.NivelResponse;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.service.NivelService;
@@ -22,30 +22,30 @@ public class NivelController {
 
     @GetMapping
     public ResponseEntity<List<NivelResponse>> listar(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio,
-            @AuthenticationPrincipal OidcUser usuario) { return ok(servicio.listar(sede, local, edificio, usuario)); }
+            @IdentidadActual IdentidadAutenticada usuario) { return ok(servicio.listar(sede, local, edificio, usuario)); }
     @GetMapping("/{id}")
     public ResponseEntity<NivelResponse> consultar(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio, @PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) { return ok(servicio.consultar(sede, local, edificio, id, usuario)); }
+            @IdentidadActual IdentidadAutenticada usuario) { return ok(servicio.consultar(sede, local, edificio, id, usuario)); }
     @PostMapping
     public ResponseEntity<NivelResponse> crear(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio, @Valid @RequestBody Datos datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         var creado = servicio.crear(sede, local, edificio, datos.nombre(), datos.descripcion(), datos.orden(), usuario);
         return ResponseEntity.created(URI.create("/api/v1/core/sedes/" + sede + "/locales/" + local + "/edificios/" + edificio + "/niveles/" + creado.idNivel()))
                 .cacheControl(CacheControl.noStore()).body(creado);
     }
     @PutMapping("/{id}")
     public ResponseEntity<NivelResponse> actualizar(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio, @PathVariable("id") long id,
-            @Valid @RequestBody Datos datos, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody Datos datos, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.actualizar(sede, local, edificio, id, datos.nombre(), datos.descripcion(), datos.orden(), usuario));
     }
     @PutMapping("/{id}/estado")
     public ResponseEntity<NivelResponse> estado(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio, @PathVariable("id") long id,
-            @Valid @RequestBody Estado estado, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody Estado estado, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.cambiarEstado(sede, local, edificio, id, estado.activo(), usuario));
     }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable("sede") long sede, @PathVariable("local") long local, @PathVariable("edificio") long edificio, @PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         servicio.eliminar(sede, local, edificio, id, usuario);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

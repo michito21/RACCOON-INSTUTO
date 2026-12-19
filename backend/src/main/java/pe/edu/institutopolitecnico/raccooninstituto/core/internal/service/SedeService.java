@@ -8,19 +8,19 @@ import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosSede;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.SedeResponse;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class SedeService {
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
+    private final AutorizacionInstitucional autorizacion;
     private static final String SELECT = """
             SELECT id_sede, id_institucion, codigo, nombre, principal, activo, pais,
                 division_administrativa_1, division_administrativa_2, localidad, direccion,
@@ -29,32 +29,32 @@ public class SedeService {
             FROM core.tb_sede WHERE id_institucion = 1 AND fecha_eliminacion IS NULL
             """;
 
-    public SedeService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    public SedeService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
 
     @Transactional(readOnly = true)
-    public List<UbigeoPeru.Opcion> ubigeos(OidcUser usuario) {
+    public List<UbigeoPeru.Opcion> ubigeos(IdentidadAutenticada usuario) {
         administrador(usuario);
         return UbigeoPeru.opciones();
     }
 
     @Transactional(readOnly = true)
-    public List<SedeResponse> listar(OidcUser usuario) {
+    public List<SedeResponse> listar(IdentidadAutenticada usuario) {
         administrador(usuario);
         return jdbc.sql(SELECT + " ORDER BY principal DESC, activo DESC, codigo")
                 .query(SedeService::mapear).list();
     }
 
     @Transactional(readOnly = true)
-    public SedeResponse consultar(long id, OidcUser usuario) {
+    public SedeResponse consultar(long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         return buscar(id);
     }
 
     @Transactional
-    public SedeResponse crear(DatosSede datos, OidcUser usuario) {
+    public SedeResponse crear(DatosSede datos, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         DatosSede d = validar(datos);
         if (d.codigo() != null) {
@@ -91,7 +91,7 @@ public class SedeService {
     }
 
     @Transactional
-    public SedeResponse actualizar(long id, DatosSede datos, OidcUser usuario) {
+    public SedeResponse actualizar(long id, DatosSede datos, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         DatosSede d = validar(datos);
         bloquearInstitucion();
@@ -115,7 +115,7 @@ public class SedeService {
     }
 
     @Transactional
-    public SedeResponse cambiarEstado(long id, boolean activo, OidcUser usuario) {
+    public SedeResponse cambiarEstado(long id, boolean activo, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         SedeResponse actual = buscar(id);
@@ -135,7 +135,7 @@ public class SedeService {
     }
 
     @Transactional
-    public SedeResponse designarPrincipal(long id, OidcUser usuario) {
+    public SedeResponse designarPrincipal(long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         SedeResponse actual = buscar(id);
@@ -160,7 +160,7 @@ public class SedeService {
     }
 
     @Transactional
-    public void eliminar(long id, OidcUser usuario) {
+    public void eliminar(long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         SedeResponse actual = buscar(id);
@@ -188,8 +188,8 @@ public class SedeService {
                 .param("id", id).query(Boolean.class).single();
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
 

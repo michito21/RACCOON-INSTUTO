@@ -9,20 +9,20 @@ import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.AmbienteResponse;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.AmbienteLocalResponse;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class AmbienteService {
     private static final String SELECT = "SELECT * FROM core.tb_ambiente WHERE id_nivel = :nivel AND fecha_eliminacion IS NULL";
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
-    public AmbienteService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    private final AutorizacionInstitucional autorizacion;
+    public AmbienteService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
@@ -30,20 +30,20 @@ public class AmbienteService {
     private record Datos(long tipo, String nombre, String descripcion, Integer aforo, Integer capacidad) { }
 
     @Transactional(readOnly = true)
-    public List<AmbienteResponse> listar(long sede, long local, long edificio, long nivel, OidcUser usuario) {
+    public List<AmbienteResponse> listar(long sede, long local, long edificio, long nivel, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoPadre(sede, local, edificio, nivel);
         return jdbc.sql(SELECT + " ORDER BY codigo").param("nivel", nivel).query(AmbienteService::mapear).list();
     }
     @Transactional(readOnly = true)
-    public AmbienteResponse consultar(long sede, long local, long edificio, long nivel, long id, OidcUser usuario) {
+    public AmbienteResponse consultar(long sede, long local, long edificio, long nivel, long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoPadre(sede, local, edificio, nivel);
         return buscar(nivel, id);
     }
     @Transactional
     public AmbienteResponse crear(long sede, long local, long edificio, long nivel, Long tipo,
-            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+            String nombre, String descripcion, Integer aforo, Integer capacidad, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         Datos d = datos(tipo, nombre, descripcion, aforo, capacidad);
         bloquearInstitucion();
@@ -68,7 +68,7 @@ public class AmbienteService {
     }
     @Transactional
     public AmbienteResponse actualizar(long sede, long local, long edificio, long nivel, long id, Long tipo,
-            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+            String nombre, String descripcion, Integer aforo, Integer capacidad, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         Datos d = datos(tipo, nombre, descripcion, aforo, capacidad);
         bloquearInstitucion();
@@ -84,7 +84,7 @@ public class AmbienteService {
         return buscar(nivel, id);
     }
     @Transactional
-    public AmbienteResponse cambiarEstado(long sede, long local, long edificio, long nivel, long id, String estado, OidcUser usuario) {
+    public AmbienteResponse cambiarEstado(long sede, long local, long edificio, long nivel, long id, String estado, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         String nuevo = validar(() -> ReglasAmbiente.estado(estado));
         bloquearInstitucion();
@@ -103,7 +103,7 @@ public class AmbienteService {
         return buscar(nivel, id);
     }
     @Transactional
-    public void eliminar(long sede, long local, long edificio, long nivel, long id, OidcUser usuario) {
+    public void eliminar(long sede, long local, long edificio, long nivel, long id, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         bloquearInstitucion();
         estadoPadre(sede, local, edificio, nivel);
@@ -131,20 +131,20 @@ public class AmbienteService {
             """;
 
     @Transactional(readOnly = true)
-    public List<AmbienteLocalResponse> listarLocal(long sede, long local, OidcUser usuario) {
+    public List<AmbienteLocalResponse> listarLocal(long sede, long local, IdentidadAutenticada usuario) {
         administrador(usuario);
         estadoLocal(sede, local);
         return jdbc.sql(SELECT_LOCAL + " ORDER BY a.nombre, a.id_ambiente")
                 .param("sede", sede).param("local", local).query(AmbienteService::mapearLocal).list();
     }
     @Transactional(readOnly = true)
-    public AmbienteLocalResponse consultarLocal(long sede, long local, long id, OidcUser usuario) {
+    public AmbienteLocalResponse consultarLocal(long sede, long local, long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         return buscarLocal(sede, local, id);
     }
     @Transactional
     public AmbienteLocalResponse crearLocal(long sede, long local, Long nivel, Long tipo,
-            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+            String nombre, String descripcion, Integer aforo, Integer capacidad, IdentidadAutenticada usuario) {
         long actor = administrador(usuario);
         Datos d = datos(tipo, nombre, descripcion, aforo, capacidad);
         bloquearInstitucion();
@@ -157,7 +157,7 @@ public class AmbienteService {
     }
     @Transactional
     public AmbienteLocalResponse actualizarLocal(long sede, long local, long id, Long nivel, Long tipo,
-            String nombre, String descripcion, Integer aforo, Integer capacidad, OidcUser usuario) {
+            String nombre, String descripcion, Integer aforo, Integer capacidad, IdentidadAutenticada usuario) {
         administrador(usuario);
         bloquearInstitucion();
         var actual = buscarLocal(sede, local, id);
@@ -168,7 +168,7 @@ public class AmbienteService {
         return buscarLocal(sede, local, id);
     }
     @Transactional
-    public AmbienteLocalResponse cambiarEstadoLocal(long sede, long local, long id, String estado, OidcUser usuario) {
+    public AmbienteLocalResponse cambiarEstadoLocal(long sede, long local, long id, String estado, IdentidadAutenticada usuario) {
         administrador(usuario);
         bloquearInstitucion();
         var actual = buscarLocal(sede, local, id);
@@ -176,7 +176,7 @@ public class AmbienteService {
         return buscarLocal(sede, local, id);
     }
     @Transactional
-    public void eliminarLocal(long sede, long local, long id, OidcUser usuario) {
+    public void eliminarLocal(long sede, long local, long id, IdentidadAutenticada usuario) {
         administrador(usuario);
         bloquearInstitucion();
         var actual = buscarLocal(sede, local, id);
@@ -231,8 +231,8 @@ public class AmbienteService {
         return jdbc.sql(SELECT + " AND id_ambiente = :id").param("nivel", nivel).param("id", id)
                 .query(AmbienteService::mapear).optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ambiente no encontrado"));
     }
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
     private void bloquearInstitucion() {
         jdbc.sql("SELECT id_institucion FROM core.tb_institucion WHERE id_institucion = 1 FOR UPDATE")

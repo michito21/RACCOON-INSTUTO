@@ -8,21 +8,21 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.RecursoVisualMetadata;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.TipoRecursoVisual;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class RecursoVisualService {
     private final JdbcClient jdbc;
-    private final AutorizacionService autorizacion;
+    private final AutorizacionInstitucional autorizacion;
 
-    public RecursoVisualService(JdbcClient jdbc, AutorizacionService autorizacion) {
+    public RecursoVisualService(JdbcClient jdbc, AutorizacionInstitucional autorizacion) {
         this.jdbc = jdbc;
         this.autorizacion = autorizacion;
     }
@@ -30,7 +30,7 @@ public class RecursoVisualService {
     public record Recurso(String tipoMime, byte[] contenido) {}
 
     @Transactional(readOnly = true)
-    public List<RecursoVisualMetadata> listar(OidcUser usuario) {
+    public List<RecursoVisualMetadata> listar(IdentidadAutenticada usuario) {
         administrador(usuario);
         return listarDatos();
     }
@@ -48,7 +48,7 @@ public class RecursoVisualService {
     }
 
     @Transactional(readOnly = true)
-    public Recurso consultar(TipoRecursoVisual tipo, OidcUser usuario) {
+    public Recurso consultar(TipoRecursoVisual tipo, IdentidadAutenticada usuario) {
         administrador(usuario);
         return consultarDatos(tipo);
     }
@@ -68,7 +68,7 @@ public class RecursoVisualService {
     }
 
     @Transactional
-    public RecursoVisualMetadata guardar(TipoRecursoVisual tipo, String mime, byte[] contenido, OidcUser usuario) {
+    public RecursoVisualMetadata guardar(TipoRecursoVisual tipo, String mime, byte[] contenido, IdentidadAutenticada usuario) {
         long idUsuario = administrador(usuario);
         ValidadorImagen.Imagen imagen;
         try {
@@ -99,7 +99,7 @@ public class RecursoVisualService {
     }
 
     @Transactional
-    public void eliminar(TipoRecursoVisual tipo, OidcUser usuario) {
+    public void eliminar(TipoRecursoVisual tipo, IdentidadAutenticada usuario) {
         administrador(usuario);
         bloquearInstitucion();
         jdbc.sql("""
@@ -107,8 +107,8 @@ public class RecursoVisualService {
                 """).param("tipo", tipo.name()).update();
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacion.obtenerAdministradorId(usuario)
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacion.obtenerAdministradorIdIdentidad(usuario)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
 

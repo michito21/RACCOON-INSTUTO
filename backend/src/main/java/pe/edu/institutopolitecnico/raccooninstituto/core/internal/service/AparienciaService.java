@@ -5,13 +5,13 @@ import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosApariencia;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class AparienciaService {
@@ -20,16 +20,16 @@ public class AparienciaService {
             "#0080FF", "#53E0A9", "#FFFFFF");
 
     private final JdbcClient jdbcClient;
-    private final AutorizacionService autorizacionService;
+    private final AutorizacionInstitucional autorizacionService;
 
     public AparienciaService(JdbcClient jdbcClient,
-                             AutorizacionService autorizacionService) {
+                             AutorizacionInstitucional autorizacionService) {
         this.jdbcClient = jdbcClient;
         this.autorizacionService = autorizacionService;
     }
 
     @Transactional(readOnly = true)
-    public DatosApariencia consultar(OidcUser usuario) {
+    public DatosApariencia consultar(IdentidadAutenticada usuario) {
         administrador(usuario);
         return consultarDatos();
     }
@@ -41,7 +41,7 @@ public class AparienciaService {
     }
 
     @Transactional
-    public DatosApariencia guardar(DatosApariencia datos, OidcUser usuario) {
+    public DatosApariencia guardar(DatosApariencia datos, IdentidadAutenticada usuario) {
         long idUsuario = administrador(usuario);
         bloquearInstitucion();
 
@@ -78,7 +78,7 @@ public class AparienciaService {
 
     // Restablece solo los parametros visuales; conserva los recursos binarios.
     @Transactional
-    public DatosApariencia restaurar(OidcUser usuario) {
+    public DatosApariencia restaurar(IdentidadAutenticada usuario) {
         administrador(usuario);
         bloquearInstitucion();
         jdbcClient.sql("""
@@ -104,8 +104,8 @@ public class AparienciaService {
                 .orElse(PREDETERMINADA);
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacionService.obtenerAdministradorId(usuario)
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacionService.obtenerAdministradorIdIdentidad(usuario)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }

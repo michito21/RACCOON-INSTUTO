@@ -7,14 +7,14 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosInstitucion;
 
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class InstitucionService {
@@ -25,11 +25,11 @@ public class InstitucionService {
 
     private final JdbcClient jdbcClient;
 
-    private final AutorizacionService autorizacionService;
+    private final AutorizacionInstitucional autorizacionService;
 
     public InstitucionService(
             JdbcClient jdbcClient,
-            AutorizacionService autorizacionService) {
+            AutorizacionInstitucional autorizacionService) {
         this.jdbcClient = jdbcClient;
         this.autorizacionService = autorizacionService;
     }
@@ -40,7 +40,7 @@ public class InstitucionService {
 
     @Transactional(readOnly = true)
     public Optional<DatosInstitucion> consultar(
-            OidcUser usuario) {
+            IdentidadAutenticada usuario) {
 
         obtenerAdministrador(usuario);
 
@@ -81,7 +81,7 @@ public class InstitucionService {
     @Transactional
     public DatosInstitucion guardar(
             DatosInstitucion datos,
-            OidcUser usuario) {
+            IdentidadAutenticada usuario) {
 
         long idAdministrador = obtenerAdministrador(usuario);
 
@@ -273,10 +273,10 @@ public class InstitucionService {
     // ==================================================
 
     private long obtenerAdministrador(
-            OidcUser usuario) {
+            IdentidadAutenticada usuario) {
 
         return autorizacionService
-                .obtenerAdministradorId(usuario)
+                .obtenerAdministradorIdIdentidad(usuario)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
                         "Usuario no autorizado"));

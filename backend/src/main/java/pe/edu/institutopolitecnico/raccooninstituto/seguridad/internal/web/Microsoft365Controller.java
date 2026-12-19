@@ -5,8 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365Response;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365RotacionRequest;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365ConfiguracionInicialRequest;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.Microsoft365Service;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.Microsoft365DiagnosticoService;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Microsoft365DiagnosticoResponse;
@@ -29,10 +29,10 @@ import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.dto.Micro
 public class Microsoft365Controller {
     private static final Logger LOG = LoggerFactory.getLogger(Microsoft365Controller.class);
     private final Microsoft365Service service;
-    private final AutorizacionService autorizacion;
+    private final AutorizacionInstitucional autorizacion;
     private final Microsoft365DiagnosticoService diagnostico;
 
-    public Microsoft365Controller(Microsoft365Service service, AutorizacionService autorizacion,
+    public Microsoft365Controller(Microsoft365Service service, AutorizacionInstitucional autorizacion,
             Microsoft365DiagnosticoService diagnostico) {
         this.service = service;
         this.autorizacion = autorizacion;
@@ -50,9 +50,9 @@ public class Microsoft365Controller {
     }
 
     @PostMapping(path = "/configuracion-inicial", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> configurarInicial(@AuthenticationPrincipal OidcUser usuario,
+    public ResponseEntity<Void> configurarInicial(@IdentidadActual IdentidadAutenticada usuario,
             @RequestBody Microsoft365ConfiguracionInicialRequest request) {
-        Long actor = autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+        Long actor = autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN));
         LOG.info("Configuracion inicial Microsoft 365 solicitada por administrador id={}", actor);
         try {
@@ -67,9 +67,9 @@ public class Microsoft365Controller {
     }
 
     @PutMapping(path = "/secreto", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> rotarSecreto(@AuthenticationPrincipal OidcUser usuario,
+    public ResponseEntity<Void> rotarSecreto(@IdentidadActual IdentidadAutenticada usuario,
             @RequestBody Microsoft365RotacionRequest request) {
-        Long actor = autorizacion.obtenerAdministradorId(usuario).orElseThrow(() ->
+        Long actor = autorizacion.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN));
         LOG.info("Rotacion de secreto Microsoft 365 solicitada por administrador id={}", actor);
         try {

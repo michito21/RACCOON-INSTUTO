@@ -6,8 +6,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosLocal;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.LocalResponse;
@@ -22,15 +22,15 @@ public class LocalController {
 
     @GetMapping
     public ResponseEntity<List<LocalResponse>> listar(@PathVariable("sede") long sede,
-            @AuthenticationPrincipal OidcUser usuario) { return ok(servicio.listar(sede, usuario)); }
+            @IdentidadActual IdentidadAutenticada usuario) { return ok(servicio.listar(sede, usuario)); }
 
     @GetMapping("/{id}")
     public ResponseEntity<LocalResponse> consultar(@PathVariable("sede") long sede, @PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) { return ok(servicio.consultar(sede, id, usuario)); }
+            @IdentidadActual IdentidadAutenticada usuario) { return ok(servicio.consultar(sede, id, usuario)); }
 
     @PostMapping
     public ResponseEntity<LocalResponse> crear(@PathVariable("sede") long sede, @Valid @RequestBody DatosLocal datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         var local = servicio.crear(sede, datos, usuario);
         return ResponseEntity.created(URI.create("/api/v1/core/sedes/" + sede + "/locales/" + local.idLocal()))
                 .cacheControl(CacheControl.noStore()).body(local);
@@ -38,19 +38,19 @@ public class LocalController {
 
     @PutMapping("/{id}")
     public ResponseEntity<LocalResponse> actualizar(@PathVariable("sede") long sede, @PathVariable("id") long id,
-            @Valid @RequestBody DatosLocal datos, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody DatosLocal datos, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.actualizar(sede, id, datos, usuario));
     }
 
     @PutMapping("/{id}/estado")
     public ResponseEntity<LocalResponse> estado(@PathVariable("sede") long sede, @PathVariable("id") long id,
-            @Valid @RequestBody EstadoLocal estado, @AuthenticationPrincipal OidcUser usuario) {
+            @Valid @RequestBody EstadoLocal estado, @IdentidadActual IdentidadAutenticada usuario) {
         return ok(servicio.cambiarEstado(sede, id, estado.activo(), usuario));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable("sede") long sede, @PathVariable("id") long id,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         servicio.eliminar(sede, id, usuario);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

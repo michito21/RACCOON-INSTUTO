@@ -3,8 +3,8 @@ package pe.edu.institutopolitecnico.raccooninstituto.core.internal.web;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,12 +25,12 @@ public class RegionalizacionController {
     }
 
     @GetMapping("/catalogos")
-    public ResponseEntity<CatalogosRegionales.Catalogos> catalogos(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<CatalogosRegionales.Catalogos> catalogos(@IdentidadActual IdentidadAutenticada usuario) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.catalogos(usuario));
     }
 
     @GetMapping
-    public ResponseEntity<DatosRegionalizacion> consultar(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<DatosRegionalizacion> consultar(@IdentidadActual IdentidadAutenticada usuario) {
         var datos = servicio.consultar(usuario);
         if (datos.isEmpty()) return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(datos.get());
@@ -38,7 +38,7 @@ public class RegionalizacionController {
 
     @PutMapping
     public ResponseEntity<DatosRegionalizacion> guardar(@Valid @RequestBody DatosRegionalizacion datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(servicio.guardar(datos, usuario));
     }
 }

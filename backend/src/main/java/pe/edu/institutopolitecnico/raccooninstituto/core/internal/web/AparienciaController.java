@@ -4,8 +4,8 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -26,19 +26,19 @@ public class AparienciaController {
     }
 
     @GetMapping
-    public ResponseEntity<DatosApariencia> consultar(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<DatosApariencia> consultar(@IdentidadActual IdentidadAutenticada usuario) {
         return respuesta(aparienciaService.consultar(usuario));
     }
 
     @PutMapping
     public ResponseEntity<DatosApariencia> guardar(
             @Valid @RequestBody DatosApariencia datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
         return respuesta(aparienciaService.guardar(datos, usuario));
     }
 
     @DeleteMapping
-    public ResponseEntity<DatosApariencia> restaurar(@AuthenticationPrincipal OidcUser usuario) {
+    public ResponseEntity<DatosApariencia> restaurar(@IdentidadActual IdentidadAutenticada usuario) {
         return respuesta(aparienciaService.restaurar(usuario));
     }
 

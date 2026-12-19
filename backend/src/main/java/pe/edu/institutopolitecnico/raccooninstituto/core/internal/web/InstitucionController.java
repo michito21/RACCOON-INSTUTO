@@ -6,8 +6,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.web.IdentidadActual;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -36,7 +36,7 @@ public class InstitucionController {
 
     @GetMapping
     public ResponseEntity<DatosInstitucion> consultar(
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
 
         var datos = institucionService.consultar(usuario);
 
@@ -59,7 +59,7 @@ public class InstitucionController {
     @PutMapping
     public ResponseEntity<DatosInstitucion> guardar(
             @Valid @RequestBody DatosInstitucion datos,
-            @AuthenticationPrincipal OidcUser usuario) {
+            @IdentidadActual IdentidadAutenticada usuario) {
 
         var resultado = institucionService.guardar(
                 datos,

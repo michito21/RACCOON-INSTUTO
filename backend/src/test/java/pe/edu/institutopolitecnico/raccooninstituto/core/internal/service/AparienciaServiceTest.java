@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosApariencia;
 import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
@@ -20,14 +20,19 @@ import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.A
 class AparienciaServiceTest {
     private final JdbcClient jdbc = mock(JdbcClient.class, RETURNS_DEEP_STUBS);
     private final AutorizacionService autorizacion = mock(AutorizacionService.class);
-    private final OidcUser usuario = mock(OidcUser.class);
+    private final IdentidadAutenticada usuario =
+            new IdentidadAutenticada(
+                    "https://identidad.example.test",
+                    "administrador-prueba",
+                    false,
+                    java.util.Set.of("pwd", "otp"));
     private final AparienciaService servicio = new AparienciaService(jdbc, autorizacion);
     private final DatosApariencia fabrica = new DatosApariencia(
             "Instituto Politécnico", "RACCOON | Instituto", "#0080FF", "#53E0A9", "#FFFFFF");
 
     @BeforeEach
     void preparar() {
-        when(autorizacion.obtenerAdministradorId(usuario)).thenReturn(Optional.of(1L));
+        when(autorizacion.obtenerAdministradorIdIdentidad(usuario)).thenReturn(Optional.of(1L));
     }
 
     @SuppressWarnings("unchecked")
@@ -47,7 +52,7 @@ class AparienciaServiceTest {
     void consultaAdministrativaSinConfiguracion() {
         configurarConsulta(Optional.empty());
         assertEquals(fabrica, servicio.consultar(usuario));
-        verify(autorizacion).obtenerAdministradorId(usuario);
+        verify(autorizacion).obtenerAdministradorIdIdentidad(usuario);
     }
 
     @Test
@@ -67,7 +72,7 @@ class AparienciaServiceTest {
 
     @Test
     void rechazaOperacionesSinAutorizacion() {
-        when(autorizacion.obtenerAdministradorId(usuario)).thenReturn(Optional.empty());
+        when(autorizacion.obtenerAdministradorIdIdentidad(usuario)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
                 () -> servicio.consultar(usuario)).getStatusCode());
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,

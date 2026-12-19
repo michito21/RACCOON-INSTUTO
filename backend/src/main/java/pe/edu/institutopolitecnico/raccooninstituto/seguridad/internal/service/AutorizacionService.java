@@ -1,15 +1,16 @@
 
 package pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service;
 
-import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
+
 @Service
-public class AutorizacionService {
+public class AutorizacionService implements AutorizacionInstitucional {
 
     private final JdbcClient jdbcClient;
 
@@ -17,40 +18,37 @@ public class AutorizacionService {
         this.jdbcClient = jdbcClient;
     }
 
-    public boolean tieneMfaLocal(OidcUser usuario) {
 
-        if (usuario == null) {
-            return false;
-        }
+    @Override
+    public boolean tieneMfaLocalIdentidad(
+            IdentidadAutenticada identidad) {
 
-        var claims = usuario.getIdToken().getClaims();
-
-        if (claims.get("raccoon_idp") != null) {
-            return false;
-        }
-
-        Object amr = claims.get("amr");
-
-        return amr instanceof Collection<?> metodos
-                && metodos.contains("pwd")
-                && metodos.contains("otp");
+        return identidad != null
+                && !identidad.proveedorExterno()
+                && identidad.metodosAutenticacion().contains("pwd")
+                && identidad.metodosAutenticacion().contains("otp");
     }
 
-    public boolean esAdministrador(OidcUser usuario) {
-        return obtenerAdministradorId(usuario).isPresent();
+
+
+    @Override
+    public boolean esAdministradorIdentidad(
+            IdentidadAutenticada identidad) {
+
+        return obtenerAdministradorIdIdentidad(
+                identidad).isPresent();
     }
 
-    public Optional<Long> obtenerAdministradorId(
-            OidcUser usuario) {
+    @Override
+    public Optional<Long> obtenerAdministradorIdIdentidad(
+            IdentidadAutenticada identidad) {
 
-        if (!tieneMfaLocal(usuario)) {
+        if (!tieneMfaLocalIdentidad(identidad)) {
             return Optional.empty();
         }
 
-        var token = usuario.getIdToken();
-
-        if (token.getIssuer() == null
-                || token.getSubject() == null) {
+        if (identidad.emisor() == null
+                || identidad.sujeto() == null) {
             return Optional.empty();
         }
 
@@ -77,10 +75,10 @@ public class AutorizacionService {
                 """)
                 .param(
                         "emisor",
-                        token.getIssuer().toString())
+                        identidad.emisor())
                 .param(
                         "sujeto",
-                        token.getSubject())
+                        identidad.sujeto())
                 .query(Long.class)
                 .optional();
     }

@@ -4,37 +4,37 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.IdentidadAutenticada;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import pe.edu.institutopolitecnico.raccooninstituto.core.internal.dto.DatosRegionalizacion;
-import pe.edu.institutopolitecnico.raccooninstituto.seguridad.internal.service.AutorizacionService;
+import pe.edu.institutopolitecnico.raccooninstituto.seguridad.api.AutorizacionInstitucional;
 
 @Service
 public class RegionalizacionService {
     private final JdbcClient jdbcClient;
-    private final AutorizacionService autorizacionService;
+    private final AutorizacionInstitucional autorizacionService;
 
-    public RegionalizacionService(JdbcClient jdbcClient, AutorizacionService autorizacionService) {
+    public RegionalizacionService(JdbcClient jdbcClient, AutorizacionInstitucional autorizacionService) {
         this.jdbcClient = jdbcClient;
         this.autorizacionService = autorizacionService;
     }
 
-    public CatalogosRegionales.Catalogos catalogos(OidcUser usuario) {
+    public CatalogosRegionales.Catalogos catalogos(IdentidadAutenticada usuario) {
         administrador(usuario);
         return CatalogosRegionales.consultar();
     }
 
     @Transactional(readOnly = true)
-    public Optional<DatosRegionalizacion> consultar(OidcUser usuario) {
+    public Optional<DatosRegionalizacion> consultar(IdentidadAutenticada usuario) {
         administrador(usuario);
         return consultarDatos();
     }
 
     @Transactional
-    public DatosRegionalizacion guardar(DatosRegionalizacion datos, OidcUser usuario) {
+    public DatosRegionalizacion guardar(DatosRegionalizacion datos, IdentidadAutenticada usuario) {
         long id = administrador(usuario);
         try {
             CatalogosRegionales.validar(datos.pais(), datos.locale(), datos.moneda(),
@@ -86,8 +86,8 @@ public class RegionalizacionService {
                         rs.getInt("formato_hora"))).optional();
     }
 
-    private long administrador(OidcUser usuario) {
-        return autorizacionService.obtenerAdministradorId(usuario).orElseThrow(() ->
+    private long administrador(IdentidadAutenticada usuario) {
+        return autorizacionService.obtenerAdministradorIdIdentidad(usuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuario no autorizado"));
     }
 }
