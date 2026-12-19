@@ -5,7 +5,7 @@ import { getLocales, localesKey } from '../api/localesApi'
 import { RUTA_TIPOS_AMBIENTE } from '../../../shared/navigation/rutasCatalogos'
 
 export type VistaDirectorio = 'sedes' | 'locales' | 'edificios' | 'tipos'
-export function rutaDirectorio(vista: VistaDirectorio, sede?: number, local?: number): string {
+function rutaDirectorio(vista: VistaDirectorio, sede?: number, local?: number): string {
   if (vista === 'sedes') return '/sedes'
   if (vista === 'tipos') return RUTA_TIPOS_AMBIENTE
   const p = new URLSearchParams()

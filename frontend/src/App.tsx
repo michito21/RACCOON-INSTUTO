@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import {
   Alert, Box, Button, CircularProgress, Stack, Typography,
 } from '@mui/material'
@@ -5,20 +6,32 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import AdminLayout from './layouts/AdminLayout'
 import TemaInstitucional from './shared/theme/TemaInstitucional'
 import RegionalizacionInstitucional, { AvisoRegional } from './shared/regionalizacion/RegionalizacionInstitucional'
-import SedesPage from './features/core/pages/SedesPage'
-import DashboardPage from './features/core/pages/DashboardPage'
-import InstitucionPage from './features/core/pages/InstitucionPage'
-import ConfiguracionPage from './features/core/pages/ConfiguracionPage'
-import CatalogosPage, { TiposAmbienteCatalogoPage } from './features/core/pages/CatalogosPage'
+
+
+
+
+
 import { RUTA_CATALOGOS, RUTA_TIPOS_AMBIENTE, resolverRutaCatalogos } from './shared/navigation/rutasCatalogos'
-import AparienciaPage from './features/core/pages/AparienciaPage'
-import Microsoft365Page from './features/seguridad/pages/Microsoft365Page'
-import IdentidadAccesoPage from './features/seguridad/pages/IdentidadAccesoPage'
-import RegionalizacionPage from './features/core/pages/RegionalizacionPage'
-import PreferenciasMenuPage from './features/core/pages/PreferenciasMenuPage'
+
+
+
+
+
 import { clavePreferenciasMenu } from './shared/navigation/preferenciasMenu'
 import LoginPage from './features/seguridad/pages/LoginPage'
 import { useSesion } from './features/seguridad/hooks/useSesion'
+
+const SedesPage = lazy(() => import('./features/core/pages/SedesPage'))
+const DashboardPage = lazy(() => import('./features/core/pages/DashboardPage'))
+const InstitucionPage = lazy(() => import('./features/core/pages/InstitucionPage'))
+const ConfiguracionPage = lazy(() => import('./features/core/pages/ConfiguracionPage'))
+const AparienciaPage = lazy(() => import('./features/core/pages/AparienciaPage'))
+const Microsoft365Page = lazy(() => import('./features/seguridad/pages/Microsoft365Page'))
+const IdentidadAccesoPage = lazy(() => import('./features/seguridad/pages/IdentidadAccesoPage'))
+const RegionalizacionPage = lazy(() => import('./features/core/pages/RegionalizacionPage'))
+const PreferenciasMenuPage = lazy(() => import('./features/core/pages/PreferenciasMenuPage'))
+const CatalogosPage = lazy(() => import('./features/core/pages/CatalogosPage'))
+const TiposAmbienteCatalogoPage = lazy(() => import('./features/core/pages/CatalogosPage').then(m => ({ default: m.TiposAmbienteCatalogoPage })))
 
 export default function App() {
   const sesion = useSesion()
@@ -107,7 +120,13 @@ export default function App() {
         <AdminLayout key={claveMenu} ruta={ruta} claveMenu={claveMenu} nombreUsuario={nombre} salida={cerrarSesion}>
           <Stack spacing={2}>
             <AvisoRegional />
-            {pagina}
+            <Suspense fallback={
+              <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 180 }}>
+                <CircularProgress />
+              </Box>
+            }>
+              {pagina}
+            </Suspense>
           </Stack>
         </AdminLayout>
       </RegionalizacionInstitucional>
